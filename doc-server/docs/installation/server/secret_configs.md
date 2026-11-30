@@ -59,7 +59,8 @@ openssl rand -hex 32
 - **`RELAY_SERVER_SECRET_KEY`**, **`CLOUD_COLLECTOR_SERVER_TOKEN`**, **`NEXTAUTH_DUMMY_CREDS_PASSWORD`**: Generated on first install. For these, a value already in the cluster's `nudgebee` Secret wins over your values file — to change one, update the Secret.
 - **`LICENSE_PUBLIC_KEY`**: Leave empty. Enterprise builds already contain NudgeBee's license public key; set this only if you were given a self-signed license and its public key.
 - **`RELAY_WSSERVER_ENDPOINT`** / **`K8S_COLLECTOR_ENDPOINT`**: The relay and collector URLs the UI puts in agent install commands. Default to in-cluster addresses — set them to your public hosts (for example `wss://relay.yourcompany.com/register` and `https://collector.yourcompany.com`) so agents in other clusters can connect.
-- **`POSTGRES_PASSWORD`**, **`TEMPORAL_DB_PASSWORD`**, **`RABBIT_MQ_PASSWORD`**, **`REDIS_USER_PASSWORD`**: Passwords for the bundled datastores. All default to `password` — change them on a fresh install. If you change `POSTGRES_PASSWORD`, update `APP_DATABASE_URL` and `TEMPORAL_DB_PASSWORD` to match.
+- **`DIAGNOSTICS_ENABLED`**: Lets an admin download a support bundle, which includes pod logs. On by default in the chart; set it to `false` to turn it off, together with `services-server.diagnostics.rbac.create`.
+- **`POSTGRES_PASSWORD`**, **`TEMPORAL_DB_PASSWORD`**, **`RABBIT_MQ_PASSWORD`**, **`REDIS_USER_PASSWORD`**: Passwords for the bundled datastores. Generated on a fresh install from 1.17.0; older installs and offline renders use `password` unless you set them. See [Change the default passwords](./index.md#change-the-default-passwords).
 
 
 ## Authentication
@@ -130,7 +131,7 @@ These providers are read from `ONELOGIN_*` and `AZURE_AD_B2C_*` environment vari
 
 These secrets and environment variables are used for connecting to postgres database.
 
-- **`APP_DATABASE_URL`**: URL of the PostgreSQL database. Default (bundled PostgreSQL): `postgresql://postgres:password@postgresql:5432/postgres?sslmode=disable`. Always include the port, and use port `5432`: the services check the database is up before they start, and that check does not use a custom port, so a database on another port (for example PgBouncer on `6432`) makes the install wait forever. With an external database, also point Temporal at it — see [Externalizing Dependencies](./index.md#externalizing-dependencies-bring-your-own-databases).
+- **`APP_DATABASE_URL`**: URL of the PostgreSQL database. Default (bundled PostgreSQL): `postgresql://postgres:<POSTGRES_PASSWORD>@postgresql:5432/postgres?sslmode=disable`. Always include the port, and use port `5432`: the services check the database is up before they start, and that check does not use a custom port, so a database on another port (for example PgBouncer on `6432`) makes the install wait forever. With an external database, also point Temporal at it — see [Externalizing Dependencies](./index.md#externalizing-dependencies-bring-your-own-databases).
 
 ## Messaging Queue
 configs to connect with RabbitMQ
@@ -138,7 +139,7 @@ configs to connect with RabbitMQ
 - **`RABBIT_MQ_HOST`**: The host of Rabbit MQ.
 - **`RABBIT_MQ_PORT`**: The port of Rabbit MQ.
 - **`RABBIT_MQ_USERNAME`**: Username for RabbitMQ. Default `user`.
-- **`RABBIT_MQ_PASSWORD`**: The password of RabbitMQ. Default `password` — change it.
+- **`RABBIT_MQ_PASSWORD`**: The password of RabbitMQ. For the bundled broker, generated on a fresh install from 1.17.0; see [Change the default passwords](./index.md#change-the-default-passwords).
 
 For an external broker, set `rabbitmq.enabled: false` and all four keys.
 
