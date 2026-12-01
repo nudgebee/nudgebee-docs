@@ -175,7 +175,7 @@ Each page shows its automatic **Classifier** label under the title. Your mark al
 
 ## Knowledge Graph
 
-A map of the tenant's services, resources and how they depend on each other, from the [Semantic Knowledge Graph](../knowledge-graph/index.md). Filter by **Account**, **Node Type**, **Node**, **Level** (how many relationship hops to show) and attributes, or **Search nodes…**. Open a node to **View node details** or **Focus on this node**. **Download** exports the view as CSV or PNG. Tenant admins can review coverage and add manual dependency declarations from the settings icon.
+A map of the tenant's services, resources and how they depend on each other, from the [Semantic Knowledge Graph](../knowledge-graph/index.md). Filter by **Integration**, **Node Type**, **Node**, **Distance from node** (how many relationship hops to show) and attributes, reopen a **Saved filter**, or **Search nodes…**. Open a node to **View node details** or **Focus on this node**. **Download** exports the view as CSV or PNG. Tenant admins can review coverage and add manual dependency declarations from the settings icon.
 
 ## Insights
 
