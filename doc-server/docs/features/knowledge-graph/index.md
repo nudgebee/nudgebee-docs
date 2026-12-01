@@ -56,7 +56,7 @@ Only tenant admins see the **Settings** button. It controls which accounts and f
 
 ## In this section
 
-- [Explore the Graph](./exploring.md) — filters, search, focus, traversal and the canvas controls
+- [Explore the Graph](./exploring.md) — filters, favorites, search, focus, traversal and the canvas controls
 - [Nodes and Relationships](./nodes-and-relationships.md) — reading a node, node and edge details, and the full type reference
 - [Where the Data Comes From](./data-sources.md) — every source, what it needs, rebuild timing, and the Coverage settings
 - [Manual Declarations](./manual-declarations.md) — add nodes and dependencies no collector can see

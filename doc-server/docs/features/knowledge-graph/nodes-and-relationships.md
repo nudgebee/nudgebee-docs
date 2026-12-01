@@ -15,7 +15,7 @@ Each node card shows:
 - **Icon** — the vendor or language logo, for example PostgreSQL, Redis, Kafka, Go or Java, when NudgeBee can tell; otherwise an icon for the type.
 - **Name** — the resource's name.
 - **Type line** — the node's type, for example *Workload* or *ComputeInstance*, sometimes with a role such as *Database*, *Cache* or *Session store* — what the resource acts as, not just what kind of resource it is. See [Node Roles](#node-roles).
-- **Account line** — the account it belongs to, and its namespace for a Kubernetes resource. A resource you declared by hand outside any connected account reads *Not in a connected account*.
+- **Integration line** — the integration it belongs to, and its namespace for a Kubernetes resource. A resource you declared by hand outside any connected integration reads *Not in a connected integration*.
 
 The border is **blue** for workloads and **green** for everything else.
 
