@@ -42,7 +42,7 @@ Orion is a server and network-device monitoring product, and NudgeBee reads it a
 :::caution Kubernetes is not supported from Orion
 Orion's container monitoring records a container's CPU and memory, but **no namespace, pod, deployment, CPU request or memory limit** — confirmed against its query schema, where those columns do not exist. Without them a container's numbers cannot be attached to a workload, and most Kubernetes screens have nothing to show.
 
-A Kubernetes cluster therefore still needs either the NudgeBee agent or a Prometheus-compatible metrics store. This is a limit of the self-hosted SolarWinds product, not a setting: no probe version or licence adds those fields.
+A Kubernetes cluster therefore still needs either the NudgeBee agent or a Prometheus-compatible metrics store. This is a limit of the self-hosted SolarWinds product, not a setting: no probe version or license adds those fields.
 :::
 
 ---
@@ -51,7 +51,7 @@ A Kubernetes cluster therefore still needs either the NudgeBee agent or a Promet
 
 **Replace the SolarWinds certificate first.** Out of the box, Orion's query service presents a self-signed certificate that NudgeBee **cannot** accept — not even with certificate checking turned off, because the certificate is rejected before any check is reached. Every default installation is affected.
 
-In the Orion console, go to **Settings** > **All Settings** > **HTTPS Settings** and install a certificate issued by a certificate authority your organisation trusts. If you skip this, the connection test fails with a message saying exactly this.
+In the Orion console, go to **Settings** > **All Settings** > **HTTPS Settings** and install a certificate issued by a certificate authority your organization trusts. If you skip this, the connection test fails with a message saying exactly this.
 
 You also need:
 
@@ -68,7 +68,7 @@ You also need:
 3. Fill in the form:
    * **Integration Config Name** (Required): a descriptive name, for example `orion-datacenter-1`.
    * **Select Account** (Required): the NudgeBee account these machines belong to.
-   * **How Nudgebee reaches the Orion server**: **direct** when NudgeBee can reach the server itself, or **vm_agent** to go through a forager in your network. On-premises servers normally need the forager.
+   * **Connection Mode**: **Direct** when NudgeBee can reach the server itself, or **Proxy Agent** to go through a forager in your network. On-premises servers normally need the forager.
    * **Base URL**: the Information Service address including the port, for example `https://orion.example.com:17774`.
    * **Username** and **Password**: the Orion account from above.
    * **Skip TLS certificate verification**: only if you are still using a self-signed certificate from your own authority. It does **not** rescue the SolarWinds default certificate.
