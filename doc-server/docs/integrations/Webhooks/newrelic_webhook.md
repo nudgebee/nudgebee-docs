@@ -41,8 +41,10 @@ Keep this URL — you will paste it into New Relic in the next step.
 3. Configure the workflow filter to select which issues trigger the webhook.
 4. Under **Notify**, click **Webhook** as the notification channel.
 5. Create a new **Webhook destination**:
-   - **Endpoint URL**: paste the NudgeBee webhook URL from Step 1.
-   - **Custom Headers**: none required (authentication is handled via the `token` query parameter).
+   - **Endpoint URL**: the NudgeBee webhook URL without the token: `https://<your-nudgebee-domain>/api/webhooks/newrelic`.
+   - **Use authorization**: on, with **Bearer Token**, and the token from Step 1 as the token.
+
+   New Relic can write the webhook URL into its own logs when a delivery fails, but not its headers, so a token in a header stays out of those logs. The URL with `?token=` from Step 1 also works, and existing setups that use it keep delivering. With it, leave authorization off.
 
 6. Set the **payload template** to the following JSON:
 
@@ -105,7 +107,8 @@ When New Relic sends a webhook payload to NudgeBee, the following processing occ
 |--------------------|-------------------|
 | `CRITICAL`, `HIGH` | High |
 | `MEDIUM` | Medium |
-| `LOW`, `INFO` | Low |
+| `LOW` | Low |
+| `INFO` | Info |
 
 ### Automatic Evidence Collection
 
@@ -127,7 +130,7 @@ Events are deduplicated using a fingerprint derived from the condition ID and is
 
 1. In New Relic, trigger a test alert (or use an existing alert condition that fires on test data).
 2. Confirm the workflow is configured to send to the NudgeBee webhook destination.
-3. In NudgeBee, navigate to **Events** and verify the alert appears with:
+3. In NudgeBee, navigate to **Troubleshoot** > **All Events** and verify the alert appears with:
    - Correct title and priority
    - Alert details evidence attached
    - Related logs and traces (if observability integration is configured)
@@ -138,7 +141,7 @@ Events are deduplicated using a fingerprint derived from the condition ID and is
 
 | Issue | Resolution |
 |-------|------------|
-| Webhook URL returns 401 | Verify the `token` query parameter in the URL is correct. Regenerate the integration if needed. |
+| Webhook URL returns HTTP `400` with `webhook validation failed` | Verify the `token` query parameter in the URL is correct. Regenerate the integration if needed. |
 | Events created but no logs/traces attached | Ensure a [New Relic observability integration](../Observability/newrelic.md) is configured for the same NudgeBee account. |
 | Events not appearing at all | Check that the New Relic Workflow is active and the filter matches your alert conditions. |
 | Duplicate events | Expected behavior — NudgeBee deduplicates by `conditionId-issueId`. State updates (e.g., ACTIVATED → CLOSED) update the existing event. |

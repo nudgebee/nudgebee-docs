@@ -59,13 +59,14 @@ below.
 
 ## Connecting a Single Account
 
-Open **Admin → Integrations → AWS → Add AWS Account**. The form offers three connection methods as tabs — **CloudFormation**, **IAM Role ARN**, and **Access Keys** — so you can pick whichever fits your AWS setup.
+Open **Admin → Integrations → Kubernetes & Cloud → AWS → Add AWS Account**. The form offers three connection methods as tabs — **CloudFormation**, **IAM Role ARN**, and **Access Keys** — so you can pick whichever fits your AWS setup.
 
 ![Switching between the three AWS connection methods — CloudFormation, IAM Role ARN, and Access Keys — in the Add AWS Account form](./img/aws-connection-methods.gif)
 
 ### Fields Common to All Methods
 
 * **Display Name** (required) — a friendly name to identify this account in NudgeBee (e.g. `aws-production`).
+* **Account Type** — **Production** or **Non-production**. Production accounts score alerts at full weight in triage. It also drives the **Production** / **Non-production** (Environment) filter on Optimize views.
 * **Access Mode** — choose **Standard** (read + write, allows NudgeBee to create CloudWatch alarms and apply recommendations) or **Read-Only** (monitoring only).
 * **Enable SSM Parameter Store access** (CloudFormation method) — lets NudgeBee read SSM parameter values. Only enable this if your parameters do not contain secrets.
 * **AWS Regions (optional)** (IAM Role ARN and Access Keys methods) — a comma-separated list of region codes, for example `ap-southeast-2, us-east-1`. Leave it blank and NudgeBee discovers the account's regions on its own. Fill it in only when the role or user is restricted to specific regions — see [Restricting the role to specific regions](#restricting-the-role-to-specific-regions).
@@ -144,10 +145,11 @@ cross-account role yourself. It takes two policies: a **trust policy** that lets
 NudgeBee assume the role, and a **permissions policy** that grants what NudgeBee
 reads.
 
-A manually created role supports the **Read-Only** access mode. The write
-permissions behind **Standard** mode and the EventBridge event pipeline are only
-deployed by the CloudFormation template — see
-[Standard access mode](#standard-access-mode-with-a-manual-role) below.
+The permissions policy below covers the **Read-Only** access mode. For
+**Standard** mode, add the write actions listed in
+[Standard access mode](#standard-access-mode-with-a-manual-role) below. The
+EventBridge event pipeline is not part of a manual role; add it with
+**Connect EventBridge** — see [Real-time events](#real-time-events-eventbridge).
 
 ### Step 1 — Trust policy
 
@@ -597,7 +599,7 @@ Set the list in either place:
 * **When connecting** — fill in **AWS Regions (optional)** on the **IAM Role ARN**
   or **Access Keys** tab before you click **Validate**. Use comma-separated region
   codes, for example `ap-southeast-2, us-east-1`.
-* **On a connected account** — open **Admin → Integrations → AWS**, find the
+* **On a connected account** — open **Admin → Integrations → Kubernetes & Cloud → AWS**, find the
   account, and choose **Edit AWS Regions** from its **⋮** menu. The new list
   applies on the next sync; you do not need to reconnect. If your self-hosted
   version does not show this menu entry, upgrade to a newer release or contact
@@ -641,17 +643,27 @@ collector uses today:
 | ECS remediations | `ecs:UpdateService` |
 | Run Command on instances | `ssm:SendCommand`, `ssm:GetCommandInvocation`, `ssm:ListCommandInvocations`, `ssm:DescribeInstanceInformation` |
 
-The template also deploys EventBridge rules in every region that forward resource
-state-change events — EC2 state changes, RDS events, CloudWatch alarm state
-changes — to the SQS queue configured for your NudgeBee deployment. On a
-self-hosted install that queue lives in **your own AWS account** and is read by
-the collector running in your cluster; the events do not leave your account.
+### Real-time events (EventBridge)
 
-These rules ship with the template's **Standard** mode, so they are not available
-with a manual role, and today they cannot be enabled separately from the write
-actions above. Without them NudgeBee learns about changes on its daily sync
-rather than in near real time. Contact NudgeBee support if you want the event
-pipeline without the write permissions.
+EventBridge rules forward events to NudgeBee in near real time: EC2 instance state
+changes, RDS instance events, ECS service actions and task state changes,
+CloudWatch alarm state changes, and API calls (through CloudTrail) for EC2, RDS,
+ECS, Lambda, load balancers, SQS and SNS. On a self-hosted install they are sent to
+the SQS queue configured for your deployment, in **your own AWS account**, and read
+by the collector running in your cluster; the events do not leave your account.
+
+Accounts onboarded with the CloudFormation template in **Standard** mode get these rules automatically. For accounts that don't have them — Read-Only accounts or accounts connected with a manually created role —
+open **Admin → Integrations → Kubernetes & Cloud → AWS**, choose **Connect EventBridge** in the account's
+row menu and deploy the EventBridge stack it offers. That stack creates only the
+EventBridge resources. Without it NudgeBee learns about changes on its daily sync.
+The services named above are only the ones with real-time events, not the list of supported
+services. Every service on [Supported Cloud Services](./supported-services.md) is collected by the
+daily sync and by **Sync Now**.
+See [Access Modes & Real-Time Events](./access-modes-and-real-time-events.md) for the
+**Real-Time Events** status values.
+
+To change the access mode of an account connected with the CloudFormation template,
+use **Update Permissions** in the account's row menu.
 
 ---
 
@@ -681,7 +693,7 @@ Other causes worth checking:
 For an account already connected without cost data:
 
 1. Create the CUR in AWS if you have not already ([Creating a CUR](#creating-a-cur)).
-2. In NudgeBee, open **Admin → Integrations → AWS**, find the account, and choose
+2. In NudgeBee, open **Admin → Integrations → Kubernetes & Cloud → AWS**, find the account, and choose
    **Edit Billing Config** from its **⋮** menu.
 3. Enter the **CUR Report Name**. The **CUR S3 Bucket** is optional — supply it
    only if several reports share a name.
