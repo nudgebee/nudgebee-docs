@@ -92,22 +92,23 @@ Best for: Self-hosted deployments, GitOps workflows, infrastructure-as-code setu
 | `oracle` | Oracle Database |
 | `redis` | Redis 5+ |
 | `ssh` | Linux / Windows servers via SSH (OpenSSH) |
-| `rabbitmq` | RabbitMQ |
 | `mongodb_proxy` | MongoDB, including replica sets |
 | `kafka_proxy` | Apache Kafka |
 | `http_proxy` | Any HTTP endpoint Forager can reach — an internal Prometheus, an in-VPC API |
 | `mcp` | Model Context Protocol servers — HTTP or stdio. See [MCP integration guide](../../integrations/MCP/index.md). |
+| `discovery` | Finds VMs in a network segment and collects their package inventory over SSH, for [self-hosted VM accounts](../../features/VM/index.md). See [Discovery Datasource](./discovery.md). |
 
 ### Proxy-only versus dual-mode
 
-Most types above are **dual-mode**: NudgeBee can reach them either through the in-cluster agent or through Forager, and you choose per integration with the connection mode. `postgresql`, `mysql`, `mssql`, `clickhouse`, `oracle`, `redis`, `ssh`, `mcp` and `rabbitmq` all work either way.
+Most types above are **dual-mode**: NudgeBee can reach them either through the in-cluster agent or through Forager, and you choose per integration with the connection mode. `postgresql`, `mysql`, `mssql`, `clickhouse`, `oracle`, `redis`, `ssh` and `mcp` all work either way. RabbitMQ is reached through the in-cluster agent only; Forager does not proxy it today.
 
-`mongodb_proxy`, `kafka_proxy` and `http_proxy` are **proxy-only** — they have no in-cluster equivalent, so Forager is the only way to reach them.
+`mongodb_proxy`, `kafka_proxy`, `http_proxy` and `discovery` are **proxy-only** — they have no in-cluster equivalent, so Forager is the only way to reach them.
 
 ## Next Steps
 
 1. [**Quick Start**](./quick-start.md) — Connect your first database in 5 minutes
-2. [Installation](./installation.md) — All deployment options (Linux, Windows, Docker, Helm)
-3. [Configuration Reference](./configuration.md) — Full YAML config reference
-4. [Credential Sources](./credential-sources.md) — Local, Cloud Push, AWS SM, GCP SM, Azure KV
-5. [Troubleshooting](./troubleshooting.md) — Common issues and fixes
+2. [Network Requirements](./network-requirements.md) — How connectivity works, egress allowlist, proxies and pre-install checks
+3. [Installation](./installation.md) — All deployment options (Linux, Windows, Docker, Helm)
+4. [Configuration Reference](./configuration.md) — Full YAML config reference
+5. [Credential Sources](./credential-sources.md) — Local, Cloud Push, AWS SM, GCP SM, Azure KV
+6. [Troubleshooting](./troubleshooting.md) — Common issues and fixes

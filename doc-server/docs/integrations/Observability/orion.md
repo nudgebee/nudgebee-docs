@@ -1,5 +1,5 @@
 ---
-sidebar_position: 15
+sidebar_position: 16
 ---
 # SolarWinds Platform (Orion)
 
@@ -11,8 +11,8 @@ SolarWinds has sold this product under several names: **Orion Platform** up to r
 | Integration | What it is for |
 |---|---|
 | **SolarWinds Platform (Orion)** — this page | Metrics from a **self-hosted** server |
-| [SolarWinds](./solarwinds.md) | Metrics, logs and traces from SolarWinds Observability, the **SaaS** product |
-| **SolarWinds Platform (Orion) Webhook** (under **Webhooks**) | **Alerts** from a self-hosted server |
+| [SolarWinds](./solarwinds.md) | Metrics and logs from SolarWinds Observability, the **SaaS** product |
+| [SolarWinds Platform (Orion) Webhook](../Webhooks/orion_webhook.md) | **Alerts** from a self-hosted server |
 
 A self-hosted customer usually wants this page and the webhook page together: the webhook brings the alerts, this brings the measurements behind them.
 :::
@@ -113,6 +113,6 @@ You also need:
 
 ## Helpful Links
 
-- **SolarWinds Platform (Orion) Webhook** — the alerts half of this integration, under **Integrations > Webhooks**
+- [SolarWinds Platform (Orion) Webhook](../Webhooks/orion_webhook.md) — the alerts half of this integration
 - [SolarWinds Observability (SaaS)](./solarwinds.md)
 - [Observability integrations overview](./index.md)

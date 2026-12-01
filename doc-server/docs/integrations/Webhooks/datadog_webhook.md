@@ -41,8 +41,10 @@ Keep this URL — you will paste it into Datadog in the next step.
 2. Click on the **Webhooks** integration tile and then click **New**.
 3. Configure the webhook:
    - **Name**: enter a descriptive name (e.g., `nudgebee`).
-   - **URL**: paste the NudgeBee webhook URL from Step 1.
-   - **Custom Headers**: none required (authentication is handled via the `token` query parameter).
+   - **URL**: the NudgeBee webhook URL without the token: `https://<your-nudgebee-domain>/api/webhooks/datadog`.
+   - **Custom Headers**: `{"Authorization": "Bearer <token>"}`. NudgeBee shows this JSON, token filled in, under the webhook URL.
+
+   Datadog can write the webhook URL into its own logs when a delivery fails, but not its headers, so a token in a header stays out of those logs. The URL with `?token=` from Step 1 also works, and existing setups that use it keep delivering. With it, leave **Custom Headers** empty.
 
 4. Set the **Payload** to the following JSON:
 
@@ -114,15 +116,18 @@ When Datadog sends a webhook payload to NudgeBee, the following processing occur
 | `Triggered`, `Re-Triggered` | **Firing** |
 | `Warn` | **Firing** |
 | `Recovered` | **Resolved** |
-| `No Data` | **Firing** |
+| `No Data` | **Resolved** |
 
 ### Priority Mapping
 
 | Datadog Priority | NudgeBee Priority |
 |------------------|-------------------|
-| `P1`, `P2` | High |
-| `P3` | Medium |
-| `P4`, `P5` | Low |
+| `P1` | High |
+| `P2` | Medium |
+| `P3` | Low |
+| `P4` | Info |
+
+If the title doesn't follow Datadog's standard `[Status] ...` format, the alert is treated as `P3`. Incident severities map as `SEV-1`, `SEV-2` → High; `SEV-3` → Medium; `SEV-4` → Low; `SEV-5` → Info.
 
 ### Automatic Evidence Collection
 
@@ -144,7 +149,7 @@ Events are deduplicated using a fingerprint derived from the monitor ID and aggr
 
 1. In Datadog, trigger a test alert (or use **Test Notifications** from the monitor edit page).
 2. Confirm the monitor is configured with the `@webhook-nudgebee` notification.
-3. In NudgeBee, navigate to **Events** and verify the alert appears with:
+3. In NudgeBee, navigate to **Troubleshoot** > **All Events** and verify the alert appears with:
    - Correct title and priority
    - Alert details evidence attached
    - Related logs and traces (if observability integration is configured)
@@ -155,7 +160,7 @@ Events are deduplicated using a fingerprint derived from the monitor ID and aggr
 
 | Issue | Resolution |
 |-------|------------|
-| Webhook URL returns 401 | Verify the `token` query parameter in the URL is correct. Regenerate the integration if needed. |
+| Webhook URL returns HTTP `400` with `webhook validation failed` | Verify the `token` query parameter in the URL is correct. Regenerate the integration if needed. |
 | Events created but no logs/traces attached | Ensure a [Datadog observability integration](../Observability/datadog.md) is configured for the same NudgeBee account. |
 | Events not appearing at all | Check that the Datadog monitor includes `@webhook-<name>` in its notification settings and that the webhook integration is active. |
 | Duplicate events | Expected behavior — NudgeBee deduplicates by `monitorId-aggregKey`. State updates (e.g., Triggered → Recovered) update the existing event. |

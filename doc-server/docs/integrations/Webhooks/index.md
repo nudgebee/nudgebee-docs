@@ -27,18 +27,17 @@ Create any of these from **Admin** > **Integrations** > **Webhooks**.
 | [Azure Monitor Webhook](./azure_monitor_webhook.md) | Receive Azure Monitor alert notifications with resource and metric context. |
 | [Elasticsearch Webhook](./elasticsearch_webhook.md) | Receive alerts raised by Elasticsearch/Kibana rules and watchers. |
 | [OpenObserve Webhook](./openobserve_webhook.md) | Receive OpenObserve alert notifications into NudgeBee. |
-| [Splunk Webhook](./splunk_webhook.md) | Receive Splunk alert notifications into NudgeBee. |
 | [CubeAPM Webhook](./cubeapm_webhook.md) | Receive CubeAPM alert notifications, and close the event when the alert resolves. |
 | [SigNoz Webhook](./signoz_webhook.md) | Receive SigNoz alert notifications, attached to the workload the alert names. |
+| [Prometheus Alertmanager Webhook](./prometheus_alertmanager_webhook.md) | Receive alerts from an Alertmanager outside the agent's cluster, attached to the workload the alert names. |
+| [Grafana Webhook](./grafana_webhook.md) | Receive Grafana Alerting notifications, attached to the workload the alert names. |
+| [Event Webhook](./event_webhook.md) | Send alerts from any tool that can POST JSON, using NudgeBee's documented format. |
+| [SolarWinds Platform (Orion) Webhook](./orion_webhook.md) | Receive alerts from self-hosted SolarWinds Platform (Orion). |
+| [ScienceLogic SL1 Webhook](./sciencelogic_webhook.md) | Receive ScienceLogic SL1 events from a Run Book action, routed to each customer's account by SL1 organization. |
 
-### Also Available
+### Currently Unavailable
 
-These webhook types exist in the product and are configured the same way. Dedicated setup guides are not published yet — the configuration form documents each field inline.
-
-| Integration | Description |
-|-------------|-------------|
-| Prometheus Alertmanager Webhook | Receive alerts forwarded from Alertmanager. See [Alert forwarding](../../installation/agent/connect/alertmanager.md) for the Alertmanager-side configuration. |
-| Grafana Webhook | Receive Grafana alerting notifications. See [Connect Grafana](../../installation/agent/connect/grafana.md) for the Grafana-side setup. |
+The [Splunk Webhook](./splunk_webhook.md) card is greyed out on the Webhooks screen, so new Splunk webhooks can't be created.
 
 ---
 
