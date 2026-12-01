@@ -1,5 +1,5 @@
 ---
-sidebar_position: 16
+sidebar_position: 19
 ---
 # SolarWinds Platform (Orion) Webhook
 
@@ -45,6 +45,8 @@ The URL has this form:
 https://<your-nudgebee-domain>/api/webhooks/orion?token=<generated-token>
 ```
 
+Copy it exactly as NudgeBee shows it. The path segment is `orion`: lowercase, no `_webhook` suffix, and nothing may follow it.
+
 :::caution
 The `token` query parameter authenticates the sender. Treat the full URL as a secret: anyone who holds it can create events in your tenant. If it leaks, delete the integration and create a new one to rotate the token.
 :::
@@ -79,6 +81,17 @@ This is the body NudgeBee shows on the confirmation screen:
 
 Use it unchanged, apart from `status`. Orion escapes the values it inserts, so object names that contain quotes or backslashes, such as a `C:\` volume, still produce valid JSON.
 
+NudgeBee checks the body before it accepts a delivery. `status`, `alert_def_id`, `alert_name`, and either `object_url` or `object` are required, and `url`, if present, must be `http` or `https`. A variable that Orion could not fill in arrives as the literal `${...}` text, and NudgeBee treats it as missing. A rejected delivery gets an HTTP `400` that names each field:
+
+```json
+{
+  "message": "invalid payload",
+  "errors": [
+    { "index": -1, "field": "alert_def_id", "reason": "is required: ${N=Alerting;M=AlertDefID}" }
+  ]
+}
+```
+
 ### Configure the alert
 
 1. In the Orion web console (the SolarWinds Platform web console), go to **Alerts & Activity** > **Alerts** > **Manage Alerts**.
@@ -104,7 +117,7 @@ One NudgeBee event stands for one Orion alert on one object. The trigger action 
 
 | NudgeBee Event Field | Taken From |
 |----------------------|-----------|
-| Title | `<alert_name> on <object>`, for example `Node is down on db-01` |
+| Title | `<alert_name> on <object>`, for example `Node is down on db-01`. Just `alert_name` when there is no object. |
 | Description | `message` |
 | Rule name | `alert_name` |
 | Subject | `object`. A node appears as a host. |
@@ -130,6 +143,7 @@ One NudgeBee event stands for one Orion alert on one object. The trigger action 
 
 | Label | Taken From |
 |-------|-----------|
+| `source_tool` | Always `SolarWinds Platform` |
 | `ip` | `ip`, as Orion read it when the action ran |
 | `object_type` | `object_type` |
 | `orion_object` | `object` |
@@ -152,7 +166,7 @@ Any extra query parameter you append to the URL becomes a label on every event i
 ## Step 3: Verify
 
 1. In Orion, run the NudgeBee trigger action with the **Simulate** button on the alert's **Trigger Actions** page, or with **Test** on the **Action Manager** tab. Pick an object to test against.
-2. In NudgeBee, open **Troubleshoot** > **Events**. An event titled `<alert_name> on <object>` should appear within a few seconds.
+2. In NudgeBee, open **Troubleshoot** > **All Events**. An event titled `<alert_name> on <object>` should appear within a few seconds.
 3. Run the reset action the same way, against the same object. The event closes.
 4. If nothing appears, open the integration's row menu in **Admin** > **Integrations** > **Webhooks** > **SolarWinds Platform (Orion) Webhook** and choose **Activity Log**. It lists every delivery the webhook received.
 
@@ -177,7 +191,8 @@ In these cases the alert disappears from Orion, but NudgeBee is never told, so t
 |---------|-------------|-----|
 | No event appears, and the Activity Log is empty | The Orion server cannot reach the NudgeBee URL | Allow outbound HTTPS from the Orion server to your NudgeBee domain, including through any proxy |
 | HTTP `400` with `webhook validation failed` | The `token` is missing or wrong, or the integration is disabled | Re-copy the full URL from the **URL** column. The token is part of the query string and is easy to drop when pasting. |
-| HTTP `400` with `invalid payload` | A required field is missing or wrong. The response lists each field and the reason. | Paste the body again unchanged. `status` must be `firing` or `resolved`, and `alert_def_id`, `alert_name` and `object_url` (or `object`) must be present. |
+| HTTP `404` with an HTML page | The URL path is wrong, so the request reached the NudgeBee web app and not the webhook | Use `/api/webhooks/orion`. Re-copy the full URL from the **URL** column. |
+| HTTP `400` with `invalid payload` | A required field is missing or wrong. The response lists each field and the reason. | Paste the body again unchanged. `status` must be `firing` or `resolved`, and `alert_def_id`, `alert_name` and `object_url` (or `object`) must be present. If the body is right, Orion could not fill in that variable for this alert's object type: check it in the action's **Insert Variable** picker. |
 | Events never close | The alert has no reset action, or the reset body still says `"status": "firing"` | Add the reset action from Step 2, with `"status": "resolved"` |
 | An event stays open after the alert is gone from Orion | The object was deleted, or the alert was edited while active | See [Known Limitation](#known-limitation-alerts-that-end-without-a-reset). Close the event by hand. |
 | Events carry the label `orion_identity=caption_fallback` | `object_url` did not contain an object ID | Keep `"object_url": "${N=SwisEntity;M=DetailsUrl}"` exactly as given |

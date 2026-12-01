@@ -1,7 +1,7 @@
 ---
 sidebar_position: 3
 sidebar_label: Nodes and Relationships
-keywords: [knowledge graph, node types, relationship types, edges, node details]
+keywords: [knowledge graph, node types, relationship types, edges, node details, node roles, self-hosted vm]
 ---
 
 # Nodes and Relationships
@@ -14,7 +14,7 @@ Each node card shows:
 
 - **Icon** — the vendor or language logo, for example PostgreSQL, Redis, Kafka, Go or Java, when NudgeBee can tell; otherwise an icon for the type.
 - **Name** — the resource's name.
-- **Type line** — the node's type, for example *Workload* or *ComputeInstance*, sometimes with a role such as *Database*, *Cache* or *Queue*, and its location, such as a region.
+- **Type line** — the node's type, for example *Workload* or *ComputeInstance*, sometimes with a role such as *Database*, *Cache* or *Session store* — what the resource acts as, not just what kind of resource it is. See [Node Roles](#node-roles).
 - **Account line** — the account it belongs to, and its namespace for a Kubernetes resource. A resource you declared by hand outside any connected account reads *Not in a connected account*.
 
 The border is **blue** for workloads and **green** for everything else.
@@ -30,6 +30,7 @@ Click the ⓘ on a node to open **Node Details**.
 | Shows | What it is |
 |:---|:---|
 | **Unique Key** | The identifier NudgeBee uses for the resource across rebuilds, with a copy button. |
+| **Role** | What the resource acts as, if anything, and whether it was detected or set by a user. **Set role** (or **Edit role**, once one is set) opens the picker. See [Node Roles](#node-roles). |
 | **Last Seen** | When the graph last saw the resource. |
 | **Path to this node** | When you have clicked through nodes, the route from the first one to this one, with each relationship. |
 | **Labels** | The resource's properties: its labels, tags and collected details such as region, engine or replica count. |
@@ -40,6 +41,46 @@ Kubernetes resources have more tabs:
 |:---|:---|
 | Namespace, Node, Pod | Utilization Trends, Related Events |
 | Workload, Job, CronJob | Utilization Trends, Related Events, Traces (last 24 hours), Logs (last 60 minutes), App Dashboard, Log Group |
+
+## Self-hosted VMs
+
+Each VM scanned through a Self-Hosted (VM) account is a `ComputeInstance` node with the sub-type `SelfHostedVM` and a server icon, owned by that account. It shows in the **Account** filter under **SELFHOSTED**, and its **Labels** carry what the scan found:
+
+| Label | What it is |
+|:---|:---|
+| **Host Kind** | `cloud_identified` for a VM that is an EC2, Compute Engine or Azure instance; `on_prem` for one with no cloud identity |
+| **Instance ID**, **Instance Provider** | The cloud instance the VM is, for a `cloud_identified` VM |
+| **OS Family**, **OS Version** | The operating system the scan found |
+| **Package Count**, **Finding Count** | Installed packages and open vulnerability findings from the last scan |
+| **Scan Status**, **Scanned At** | How the last scan ended and when it ran |
+| **Private IP**, **Public IP** | The VM's addresses |
+
+A `cloud_identified` VM and the cloud instance node for it are the **same machine**, joined by `SAME_AS`. The graph treats them as one:
+
+- A walk from either node starts from both. Picking the VM in **Node** at Level 1 shows its cloud instance and what runs on that instance, such as a Kubernetes node.
+- A blast radius started from either node lists the same dependents, and neither is listed as a dependent of the other.
+- The cloud instance node keeps only what its cloud account reports. The scan data is on the VM node, one hop away.
+
+## Node Roles
+
+A node's **type** says what kind of resource it is, such as *Workload* or *ComputeInstance*. Its **role** says what it acts as: a database, a cache, a message queue, and more. A managed resource whose type already means one — an RDS instance, an ElastiCache cluster — is that role without anyone saying so. A workload, a VM or a node you declared by hand is not, until a role is set on it: a Kubernetes job that rebuilds nightly reports looks like any other workload until someone marks it as what it does.
+
+![Node Details showing the Role row: Cache, engine redis, Detected, with a Set role button](../img/knowledge-graph-node-role.png)
+*A detected role on redis-master, with a button to override it*
+
+A role can come from two places:
+
+- **Detected.** NudgeBee recognizes some well-known datastores — Postgres, MySQL, MongoDB, Redis, Kafka, Elasticsearch and others — from a Kubernetes workload's image or Helm chart, and sets the role itself.
+- **Set by a user.** Click **Set role** (or **Edit role**, once one is set) in a node's details, pick a role, and optionally name the **engine** it runs (`postgres`, `redis`, `kafka`, …), which sets the resource's icon. A role you set always wins over a detected one; removing it brings the detected role back.
+
+![The role picker: a dropdown under "This node acts as", with the detected role shown above it and an Engine field below](../img/knowledge-graph-set-role-dialog.png)
+*Overriding a detected role*
+
+The built-in roles are **Database, Cache, Message queue, Search, Object storage, Load balancer, Proxy, API gateway, Scheduler, Monitoring** and **Auth**. If none fits, type your own, for example `session-store` or `etl-worker` — it is then suggested to the rest of the tenant the next time someone opens the picker.
+
+Setting a role needs write access to the resource's account; for a node declared outside any connected account, tenant-wide access. When a resource has a matching cloud instance NudgeBee treats as the same machine, setting a role on either applies to both.
+
+A role is one of the facts NudgeBee's AI agents use to answer questions such as "find all our caches." See [How NudgeBee Uses the Graph](./how-nudgebee-uses-it.md#nubis-answers-about-dependencies) and the **Attribute filter** in [Explore the Graph](./exploring.md#filters).
 
 ## Edge details
 
@@ -100,6 +141,7 @@ Read each one as *source → destination*.
 | `MANAGES` | The source manages the destination, for example a CloudFormation stack and its resources, or a Karpenter node pool and the node claims it creates. |
 | `ASSOCIATED_WITH` | The two are attached, for example an elastic IP and an instance. |
 | `PROTECTS` | A security group or firewall protects the destination. |
+| `SAME_AS` | A self-hosted VM is the same machine as the EC2, Compute Engine or Azure VM node for it. See [Self-hosted VMs](#self-hosted-vms). |
 
 ### Storage, configuration and images
 
@@ -133,7 +175,7 @@ Read each one as *source → destination*.
 |:---|:---|
 | `OWNS` | A user or team owns a workload, namespace, cluster or cloud resource; an organization, group or user owns a repository; a team owns an on-call service. |
 | `MEMBER_OF` | A user or team belongs to a team or organization. |
-| `SAME_AS` | A GitHub, GitLab or PagerDuty user is the same person as a NudgeBee user. |
+| `SAME_AS` | A GitHub, GitLab or PagerDuty user is the same person as a NudgeBee user. (Between machines, see [Infrastructure](#infrastructure).) |
 
 ## Related
 

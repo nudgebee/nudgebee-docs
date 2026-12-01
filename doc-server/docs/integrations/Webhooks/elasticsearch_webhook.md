@@ -45,9 +45,11 @@ Kibana has no fixed alert format: a webhook action sends exactly the body you gi
 In Kibana, open **Stack Management** > **Connectors** and create a **Webhook** connector:
 
 - **Method**: `POST`
-- **URL**: the NudgeBee webhook URL from Step 1, token included
-- **Authentication**: none — the token in the URL authenticates the request
-- **Header**: `Content-Type: application/json`
+- **URL**: the NudgeBee webhook URL without the token: `https://<your-nudgebee-domain>/api/webhooks/elasticsearch`
+- **Authentication**: none
+- **HTTP headers**: `Content-Type: application/json`, and `Authorization` with value `Bearer <token>` (the token from Step 1). Where Kibana offers it, make the `Authorization` header type **Secret** so the token is stored encrypted.
+
+Kibana can write the webhook URL into its own logs when a delivery fails, but not its headers, so a token in a header stays out of those logs. The URL with `?token=` from Step 1 also works, and existing setups that use it keep delivering.
 
 ### Add the actions to each rule
 
@@ -127,7 +129,7 @@ On older server releases the rule is shown by its Kibana rule ID, and a rule gro
 ## Step 3: Verify
 
 1. Trigger a test notification from Elasticsearch / Kibana, or wait for a real alert to fire.
-2. In NudgeBee, open **Troubleshoot** > **Events**. The event should appear within a few seconds.
+2. In NudgeBee, open **Troubleshoot** > **All Events**. The event should appear within a few seconds.
 3. Open it and confirm the alert name and severity carried across, and that the impacted workload is linked where the payload identifies one.
 
 ---
@@ -137,7 +139,7 @@ On older server releases the rule is shown by its Kibana rule ID, and a rule gro
 | Symptom | Likely Cause | Fix |
 |---------|-------------|-----|
 | No event appears | Elasticsearch / Kibana cannot reach the NudgeBee URL | Confirm the NudgeBee endpoint is reachable from Elasticsearch / Kibana's notification sender. Check egress rules on both sides. |
-| `401` or `403` from the endpoint | The `token` parameter is missing or wrong | Re-copy the full URL from the integration — the token is part of the query string, and is easy to drop when pasting. |
+| HTTP `400` with `webhook validation failed` | The `token` parameter is missing or wrong | Re-copy the full URL from the integration — the token is part of the query string, and is easy to drop when pasting. |
 | The rule shows as an ID instead of its name | The body carries no `rule.name` | Use the body from Step 2. |
 | Event appears with no workload linked | The rule is not grouped by a pod, container or service name, or the name exists in more than one namespace | Group the rule by one of those fields, or add a `namespace` or workload label as described in Step 2. |
 | Duplicate events for one alert | Two notification rules point at the same URL | Consolidate them in Elasticsearch / Kibana, or use separate integrations per environment. |

@@ -17,6 +17,9 @@ When you ask NuBi a dependency question, it hands the question to the **Dependen
 - Which load balancer routes to this service?
 - What is in this VPC?
 - Find the database named `orders`.
+- Find all our caches, or everything acting as a message queue.
+
+The last kind searches by [role](./nodes-and-relationships.md#node-roles) — what a resource acts as — so it covers both a managed resource whose type already means that role (an RDS instance) and a workload or VM someone has tagged, in one answer.
 
 The agent only reports relationships the graph has actually recorded, and asks you to choose when a name matches more than one resource.
 
@@ -52,9 +55,9 @@ Either one nominates the workload for a higher tier. An AI review then sets the 
 
 ## Making the graph more useful
 
-- **Turn on flow sources.** eBPF, traces, Datadog APM and New Relic APM give the graph the calls between services. Without them it knows where things run, but much less about who talks to whom.
+- **Turn on flow sources.** eBPF, traces, Datadog APM, Elastic APM and New Relic APM give the graph the calls between services. Without them it knows where things run, but much less about who talks to whom.
 - **Set owners.** Owners set under **Admin → Access & Users → Ownership** appear in the graph as `OWNS` relationships.
-- **Declare what NudgeBee cannot see.** A call that no flow source observes, or a database outside your connected accounts, can be added in Knowledge Graph **Settings**.
+- **Declare what NudgeBee cannot see.** A call that no flow source observes, or a database outside your connected accounts, can be added in Knowledge Graph **Settings**. See [Manual Declarations](./manual-declarations.md).
 
 ## Related
 

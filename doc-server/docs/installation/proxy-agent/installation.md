@@ -4,9 +4,14 @@ sidebar_position: 3
 
 # Installation
 
+
+:::note Install commands in the UI
+The UI's install commands download from `registry.nudgebee.com` (installer, image `registry.nudgebee.com/nudgebee-forager`, chart `oci://registry.nudgebee.com/nudgebee-forager-chart`) rather than GitHub and GHCR — allow that host if you use them. The UI's Linux command has no `sudo`, but the installer must run as root: add `sudo` as in the examples below. The UI also has a **macOS** tab.
+:::
+
 ## Prerequisites
 
-- Network access to your NudgeBee Relay Server on port 443 (the relay URL is provided in the NudgeBee UI when you create a Proxy Agent account)
+- Network access to your NudgeBee Relay Server on port 443 (the relay URL is provided in the NudgeBee UI when you create a Proxy Agent account). See [Network Requirements](./network-requirements.md) for the full egress allowlist, proxy settings and pre-install checks
 - Network access from the agent to each datasource you want to monitor
 - Access key and secret from the NudgeBee UI (Admin → Integrations → Servers → Proxy Agent)
 
@@ -18,9 +23,10 @@ Downloads and installs Forager as a **systemd** service on Linux. Requires root 
 
 ```bash
 curl -fsSL https://github.com/nudgebee/forager/releases/latest/download/install.sh | \
-  NB_RELAY_URL=<RELAY_URL> \
+  sudo NB_RELAY_URL=<RELAY_URL> \
   NB_ACCESS_KEY=<ACCESS_KEY> \
   NB_ACCESS_SECRET=<ACCESS_SECRET> \
+  NB_SIGNING_PUBLIC_KEY=<SIGNING_PUBLIC_KEY> \
   bash
 ```
 
@@ -33,6 +39,8 @@ After installation:
 | `/var/lib/nudgebee/` | Data directory |
 | `nudgebee-forager` | systemd service name |
 
+**VM discovery:** On a new install, the script also sets up VM discovery for the local network: an SSH key in `/etc/nudgebee/ssh/`, a `known_hosts` file, the Linux inventory content pack in `/etc/nudgebee/packs/`, and a `discovery` datasource in the config. Add `NB_DISCOVERY=false` to skip it. The macOS script does the same under `/usr/local/etc/nudgebee/`. See [Set up self-hosted VMs](../../features/VM/setup.md#3-what-the-linux-and-macos-install-sets-up) for the options and the next steps.
+
 **Service management:**
 ```bash
 systemctl status nudgebee-forager   # check status
@@ -40,7 +48,7 @@ journalctl -u nudgebee-forager -f   # stream logs
 systemctl restart nudgebee-forager  # restart
 ```
 
-**Using a local config file:** The installer creates `/etc/nudgebee/forager.yaml` with your access credentials. To add datasources, edit that file and restart:
+**Using a local config file:** The installer creates `/etc/nudgebee/forager.yaml` with your access credentials (and, on a new install, the discovery datasource above). Re-running the installer leaves an existing file untouched, including the credentials in it. To add datasources, edit that file and restart:
 
 ```bash
 sudo nano /etc/nudgebee/forager.yaml
@@ -171,7 +179,7 @@ replicaCount: 1
 image:
   repository: ghcr.io/nudgebee/forager
   pullPolicy: IfNotPresent
-  tag: "latest"
+  tag: ""   # empty = the chart's own version; pin e.g. "0.1.5"
 
 forager:
   relayURL: wss://<RELAY_HOST>/register   # provided in the NudgeBee UI
