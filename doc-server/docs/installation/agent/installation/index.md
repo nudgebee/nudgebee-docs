@@ -52,7 +52,7 @@ This page is for every **other** cluster you want monitored. To swap the bundled
 
 | Requirement | Details | Notes |
 |---|---|---|
-| **Kubernetes cluster** | v1.27 or newer | The cluster you want to monitor |
+| **Kubernetes cluster** | v1.27 or newer | The cluster you want to monitor. See [Supported Platforms](../../openshift/supported-platforms.md) for OpenShift and RHEL versions |
 | **Helm** | v3.x installed and configured | [Install Helm](https://helm.sh/) if you don't have it |
 | **Linux Kernel** | 5.8 or newer on all nodes, or a distribution kernel that backports BPF ring buffers (such as RHEL 8's 4.18) | Required by the eBPF node agent, which exits at startup without ring-buffer support. The install script only checks for 4.16, so it won't catch kernels between 4.16 and 5.8 — check yours with `uname -r`. |
 | **NudgeBee Auth Key** | Generated from the NudgeBee UI | **Admin → Integrations → Kubernetes Clusters → Add K8s Account** |
