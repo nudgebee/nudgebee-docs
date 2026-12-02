@@ -127,7 +127,7 @@ The NudgeBee server relies on core backend services. You can run them bundled in
 
 | Requirement | Details |
 |---|---|
-| **Kubernetes Cluster** | v1.27 or newer |
+| **Kubernetes Cluster** | v1.27 or newer. See [Supported Platforms](../openshift/supported-platforms.md) for OpenShift and RHEL versions |
 | **Compute & Memory** | Depends on the sizing tier — see [Sizing tiers](#sizing-tiers). A default install is the **Small** tier: plan for **4 CPU / 16 GiB** of schedulable capacity |
 | **Persistent Storage** | A default StorageClass (or set `global.storageClass`). Default volumes: PostgreSQL 50 Gi, Qdrant 50 Gi, plus RabbitMQ and Redis |
 | **Helm** | v3.x installed and configured ([Install Helm](https://helm.sh/)) |
