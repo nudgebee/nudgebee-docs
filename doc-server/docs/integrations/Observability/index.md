@@ -39,6 +39,7 @@ NudgeBee reads telemetry from the platforms below. Connect any combination — f
 | SolarWinds Observability | Metrics, logs | [SolarWinds](./solarwinds.md) |
 | SolarWinds Platform (Orion), self-hosted | Metrics for servers and network devices | [SolarWinds Platform (Orion)](./orion.md) |
 | ScienceLogic SL1 | Metrics | [ScienceLogic SL1](./sciencelogic.md) |
+| Site24x7 | Metrics, logs | [Site24x7](./site24x7.md) |
 | Azure Application Insights | Traces | [Azure App Insights](./azure_app_insights.md) |
 | Loggly | Logs | [Loggly](./loggly.md) |
 | Observe | Logs | [Observe](./observe.md) |
