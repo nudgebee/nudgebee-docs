@@ -124,7 +124,8 @@ extraEnvVarsCM: {}
 ##   ENV_STORE_IN_SECRET: value
 extraEnvVarsSecret: {}
 
-secretName: "nudgebee"
+# -- Secret loaded into the container environment. The static site needs none.
+secretName: ""
 
 monitoring:
   enabled: false

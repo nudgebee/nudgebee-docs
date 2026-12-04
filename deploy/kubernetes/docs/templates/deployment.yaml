@@ -36,13 +36,11 @@ spec:
             {{- toYaml .Values.securityContext | nindent 12 }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- with .Values.secretName }}
           envFrom:
             - secretRef:
-                {{- if .Values.secretName }}
-                name: {{ .Values.secretName }}
-                {{- else }}
-                name: {{ include "docs.fullname" . }}
-                {{- end }}
+                name: {{ . }}
+          {{- end }}
           ports:
             - name: http
               containerPort: {{ .Values.serverPort }}
