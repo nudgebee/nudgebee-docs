@@ -23,7 +23,7 @@ Which Red Hat OpenShift, Red Hat Enterprise Linux (RHEL) and Kubernetes versions
 
 | Component | Base | Notes |
 |---|---|---|
-| NudgeBee container images | Red Hat Universal Base Image (UBI) 9 | Run on any host or OpenShift worker node that supports UBI 9 images. Not tested on specific RHEL 9.x or 10.x host releases. |
+| NudgeBee container images | Red Hat Universal Base Image (UBI) 9 | Supported on RHEL 9.x and 10.x hosts, and on OpenShift worker nodes (versions above). |
 | OpenShift worker nodes (RHCOS) | Provided by the OpenShift release | Follows the OpenShift version in the table above. |
 
 The eBPF node agent needs a kernel with BPF ring buffer support: 5.8 or newer, or a distribution kernel that backports it, such as RHEL 8's 4.18.
