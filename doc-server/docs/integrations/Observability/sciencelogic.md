@@ -56,11 +56,11 @@ Navigate to **Admin** > **Integrations** > **Observability** tab and click **Sci
 * **Default Metrics Provider**
     * Makes SL1 the metrics provider of every account selected in the form when you save. An account's VM and Kubernetes pages, and its AI questions about metrics, then read SL1. NudgeBee never makes SL1 an account's provider unless you tick this box.
 
-Click **Test Connection**. NudgeBee signs in to SL1 and lists one device. Then set the organization access below and click **Save**.
+Click **Test Connection**. NudgeBee signs in to SL1 and lists one device. Then set the organization access below and click **Save**. Save is refused while a selected customer account has no SL1 organization, because that account would read nothing from SL1.
 
 ### SL1 Organization Access
 
-Expand **Advanced Settings**. **SL1 organization access** shows one card per account selected under **Accounts**. After **Test Connection**, its lists show your SL1 organizations and Kubernetes clusters by name.
+**SL1 organization access** sits right below **Accounts** and shows one card per account selected there. After **Test Connection**, its lists show your SL1 organizations and Kubernetes clusters by name.
 
 ![SL1 organization access: a service provider card that reads every organization, and a Kubernetes account's card with its SL1 organization and cluster chosen](../../../static/img/integrations/obs-sciencelogic-org-access.png)
 
@@ -174,7 +174,7 @@ SL1 is checked like every other metrics provider: every 10 minutes for each Kube
 |-------|------------|
 | **Test Connection** fails with `401` | The username and password, or the API key, were rejected. For an API key, paste the JWT token (it starts with `eyJ`), not the Key ID. |
 | The SL1 user is locked | SL1 locks a user after repeated failed sign-ins. After a rejected password, NudgeBee waits 10 minutes before trying it again; fix the password in the integration, and have an SL1 administrator unlock the user. |
-| An account's pages say it has no SL1 organizations | Expand **Advanced Settings** and choose its **SL1 organizations**. |
+| An account's pages say it has no SL1 organizations | Edit the integration and choose the account's **SL1 organizations** on its card, below **Accounts**. |
 | The organization and cluster lists are empty | Run **Test Connection** first; the lists load after it succeeds. |
 | Kubernetes pages say no SL1 cluster is set | Choose the account's **Kubernetes cluster** on its card. |
 | A VM shows "—" on the VM list | No SL1 device in the account's organizations matches its IP, instance ID or name, or the device had no value in the last 15 minutes. |
