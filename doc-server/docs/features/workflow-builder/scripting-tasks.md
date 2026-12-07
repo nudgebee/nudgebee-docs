@@ -37,6 +37,7 @@ Execute a custom script in Bash, Python, JavaScript, or PowerShell. Scripts can 
 | `resources` | object | No | Resource limits for Kubernetes execution: `cpu_request`, `cpu_limit`, `memory_request`, `memory_limit`. |
 | `parser_type` | string | No | Output format parser. Set to `json` to parse stdout as JSON. |
 | `account_id` | account | No | NudgeBee account ID. |
+| `role_arn` | string | No | `kubernetes` executor on an AWS account: the script gets this role's credentials instead of the account's. See [Narrower Access for a Step](./scoped-credentials.md). |
 
 ### Output
 

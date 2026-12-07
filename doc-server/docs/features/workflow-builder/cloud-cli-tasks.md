@@ -19,6 +19,7 @@ Run AWS CLI commands against your AWS account. The command is executed in a secu
 |:---|:---|:---|:---|
 | `command` | string | Yes | AWS CLI command to execute (e.g., `aws s3 ls`, `aws ec2 describe-instances`). |
 | `account_id` | account | No | NudgeBee account ID to use for AWS credentials. |
+| `role_arn` | string | No | Run the command under this role in the account instead of the account's own role. See [Narrower Access for a Step](./scoped-credentials.md). |
 
 ### Output
 
