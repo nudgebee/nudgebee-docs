@@ -20,7 +20,7 @@ role or the integration's full access.
 
 ### 1. Create the role
 
-Use the **Nudgebee scoped role** CloudFormation template:
+Use the **NudgeBee scoped role** CloudFormation template:
 
 [Launch the template](https://console.aws.amazon.com/cloudformation/home#/stacks/quickcreate?templateURL=https%3A%2F%2Fnudgebee-prod-documents.s3.amazonaws.com%2Fnudgebee-aws-scoped-role-v1.json&stackName=nudgebee-scoped-role)
 in the AWS account the step works in. Fill in:
@@ -31,14 +31,14 @@ in the AWS account the step works in. Fill in:
 | **Allowed actions** | IAM actions the role may perform, comma-separated, e.g. `rds:DescribeDBInstances,rds:RebootDBInstance`. |
 | **On these resources** | The resource ARNs those actions apply to, e.g. `arn:aws:rds:us-east-1:123456789012:db:orders`. Use `*` only for actions that do not support resource-level permissions. |
 | **Managed policies** | Optional. Comma-separated managed policy ARNs, e.g. `arn:aws:iam::aws:policy/AmazonRDSReadOnlyAccess` or a policy you created. Use this for anything a single list of actions can't express. |
-| **Nudgebee principal** | The `NudgebeeIamRole` parameter of your NudgeBee account stack (CloudFormation → your NudgeBee stack → **Parameters**). |
-| **Nudgebee organisation ID** | The `NudgebeeID` parameter of the same stack. It is the role's External ID. |
+| **NudgeBee principal** | The `NudgebeeIamRole` parameter of your NudgeBee account stack (CloudFormation → your NudgeBee stack → **Parameters**). |
+| **NudgeBee organization ID** | The `NudgebeeID` parameter of the same stack. It is the role's External ID. |
 
 Give the role at least allowed actions or one managed policy; the stack refuses to create a role
 with neither. Copy the stack's **RoleArn** output.
 
 :::note
-NudgeBee uses the role only when your organisation ID is its External ID. A role that can be
+NudgeBee uses the role only when your organization ID is its External ID. A role that can be
 assumed without it, or with a different one, is refused.
 :::
 
@@ -54,7 +54,7 @@ Without the template, give the role this trust policy and your own permissions p
       "Effect": "Allow",
       "Principal": { "AWS": "<NUDGEBEE_PRINCIPAL_ARN>" },
       "Action": "sts:AssumeRole",
-      "Condition": { "StringEquals": { "sts:ExternalId": "<YOUR_NUDGEBEE_ORGANISATION_ID>" } }
+      "Condition": { "StringEquals": { "sts:ExternalId": "<YOUR_NUDGEBEE_ORGANIZATION_ID>" } }
     },
     {
       "Effect": "Allow",
@@ -86,9 +86,9 @@ decides what it may do.
 
 | Message mentions | What to do |
 |:---|:---|
-| can be used without your External ID | Add the `sts:ExternalId` condition with your organisation ID to the role's trust policy. |
-| accepts External IDs other than yours | The trust policy must require exactly your organisation ID. |
-| cannot be assumed with your External ID | The trust policy must trust the NudgeBee principal and require your organisation ID. |
+| can be used without your External ID | Add the `sts:ExternalId` condition with your organization ID to the role's trust policy. |
+| accepts External IDs other than yours | The trust policy must require exactly your organization ID. |
+| cannot be assumed with your External ID | The trust policy must trust the NudgeBee principal and require your organization ID. |
 | is in AWS account … | Use a role in the step's own AWS account. |
 | is the role a connected account uses | Create a separate role for the step. |
 | AccessDenied from AWS | The role does not allow that action on that resource. |
