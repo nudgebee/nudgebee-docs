@@ -35,7 +35,7 @@ Use one when the built-in roles don't fit. Tenant Admin gives everything, and Ac
 |---|---|---|
 | **Read** | Viewing | List events, view a dashboard, read the Audit Log |
 | **Write** | Creating, editing and deleting | Edit an Automation, change a notification rule, dismiss a recommendation |
-| **Execute** | Running, applying, syncing, cancelling | Run an Automation, apply a recommendation, sync an account |
+| **Execute** | Running, applying, syncing, canceling | Run an Automation, apply a recommendation, sync an account |
 
 - Ticking **Write** or **Execute** ticks **Read** too, and unticking **Read** clears both. The one exception is **Kubernetes (K8s): Execute**, which can be held on its own (see [Account-level permissions](#account-level-permissions)).
 - **Write** also counts as **Read**. **Write** never counts as **Execute**: a role that edits Automations can't run them unless **Execute** is ticked too.
@@ -291,7 +291,7 @@ With any box ticked on a row, a holder sees that type's integrations in the inte
 **Limit a type to some of its integrations.** By default a row reaches every connected integration of its type. To narrow it:
 
 1. Click the arrow on the row. Each connected, enabled integration of the type is listed as an **Account**. Here "Account" means a connected integration, such as one Datadog account, not a cloud account.
-2. Untick boxes on the integrations that should get less. An integration can match the row or have less, never more. Boxes the row doesn't have are greyed out.
+2. Untick boxes on the integrations that should get less. An integration can match the row or have less, never more. Boxes the row doesn't have are grayed out.
 3. Set **Same for new Accounts** on the row:
    - **Ticked** (default): an integration of this type connected later gets the row's permissions.
    - **Unticked**: only the integrations listed get anything. One connected later gets nothing until you edit the role. At least one integration must keep a permission, or the role won't save.
@@ -366,7 +366,7 @@ When **Policies** is turned on for your organization, the role editor shows two 
 - **Policies in this role**: pick policies. Whoever holds the role is held by them (**Ask first**, **Limit**, **Block**) for what they, NuBi acting for them, task agents and Automations change. Edit the policies themselves on **Admin → Access & Users → Policies**.
 - Under **Assigned to**: **Everyone** (every person and every task agent) and **All task agents** (every task agent, now and later).
 
-A role given to **Everyone** or **All task agents** holds policies only. Its permission boxes are greyed out and cleared when you save, and people's access comes from their own roles. Deleting a role that holds policies stops those policies applying to everyone the role was given to.
+A role given to **Everyone** or **All task agents** holds policies only. Its permission boxes are grayed out and cleared when you save, and people's access comes from their own roles. Deleting a role that holds policies stops those policies applying to everyone the role was given to.
 
 Policies never give access. They only hold or stop changes that a role allows.
 
