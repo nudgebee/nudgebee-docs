@@ -82,6 +82,7 @@ Some product surfaces are gated by a feature here rather than by a permission �
 | Monitoring & detection | **Anomaly detection** | Off |
 | | **Identify what a webhook alert is about** | Off |
 | | **Offer one-click Azure Monitor logs for AKS clusters** — see [Azure Monitor Logs for AKS](../integrations/Observability/azure_monitor_aks_logs.md) | Off |
+| | **Offer one-click Cloud Logging logs for GKE clusters** — see [Google Cloud Logging for GKE](../integrations/Observability/google_cloud_logging_gke_logs.md) | Off |
 | Access & platform | **Custom roles** <Enterprise/> — enables Admin → Access & Users → Roles. Only a tenant admin can change it. See [Custom Roles](./custom-roles.md) | Off |
 
 The **When to turn it on** column in the product explains each feature in more detail.
