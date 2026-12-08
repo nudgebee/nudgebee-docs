@@ -1,0 +1,130 @@
+---
+sidebar_position: 18
+---
+# Google Cloud Logging for GKE
+
+If your GKE clusters already send pod logs to Google Cloud Logging, NudgeBee can read them where they are. There is no log integration to fill in and no new credential: NudgeBee uses the GCP account you already connected, and each query reads only that cluster's container logs, even when several clusters share a project.
+
+## Prerequisites
+
+- The GKE cluster is connected to NudgeBee through the NudgeBee agent. The agent reports that the cluster runs on GKE, with its project, its region or zone, and the cluster name it detected.
+- The GCP project the cluster runs in is connected to NudgeBee as a GCP account, and its service account has **Viewer** (`roles/viewer`) or **Logs Viewer** (`roles/logging.viewer`) on that project (see [GCP](../../features/Cloud/GCP.md)).
+- Workload logging is on for the cluster, so its container logs reach Cloud Logging.
+- The **Offer one-click Cloud Logging logs for GKE clusters** feature is on in [Tenant Settings → Features](../../features/tenant-settings.md#features).
+- You can manage integrations on the cluster and read the GCP account it runs in.
+
+---
+
+## Step 1: Connect from the Logs Tab
+
+1. Open the cluster and go to **Monitoring** > **Query Log**.
+2. When the cluster qualifies, a banner says **Cloud Logging has this cluster's pod logs** and names the connected GCP account. Click **Connect**.
+3. NudgeBee reads one log entry from the last hour to check that this cluster's pod logs reach Cloud Logging, then adds the connection. If the cluster already has a log source, that source stays the default and Cloud Logging is added beside it. If it has none, Cloud Logging becomes the default.
+4. To read the logs, pick **Google Cloud Logging** in the **Log Provider** menu.
+
+There is no form in **Integrations** for this source: each cluster is connected from its own Logs tab.
+
+---
+
+## What Gets Connected
+
+Logs only. NudgeBee builds the Cloud Logging filter from your filters, runs it through the GCP account, and shows the query above the results.
+
+| Capability | Supported | Notes |
+|---|---|---|
+| Builder queries | Yes | The only query mode for this source |
+| Filters | Yes | `namespace`, `pod`, `container`, `app` (the pod's top-level workload, such as a Deployment, StatefulSet, DaemonSet or Job), `severity` and the log message |
+| Operators | Yes | equals, not equals, in, not in, contains and does not contain. Contains ignores case. The message takes only contains and does not contain; `severity` takes only equals, not equals, in and not in |
+| Severity values | Yes | `DEFAULT`, `DEBUG`, `INFO`, `NOTICE`, `WARNING`, `ERROR`, `CRITICAL`, `ALERT`, `EMERGENCY`. `WARN`, `ERR`, `FATAL` and `TRACE` are accepted and read as `WARNING`, `ERROR`, `CRITICAL` and `DEBUG` |
+| Value suggestions | Yes | From the cluster's current pods as NudgeBee knows them (at most 500 values), so they use none of the project's read quota |
+| Sorting | Yes | By time only, newest first by default |
+| Auto-refresh | Every minute at most | Live and shorter intervals are not offered, because every refresh spends the project's read quota (see below) |
+| Code and AI query modes | No | NudgeBee runs only the queries it builds from filters, so a typed query cannot read other clusters or other logs in the project |
+| Filtering by node, stream, service, cluster or trace ID | No | Refused with a message rather than dropped, since a dropped filter would return more lines than you asked for |
+| Filtering by time in the Builder | No | Set the time with the time range picker |
+
+### Cloud Logging's read quota
+
+Cloud Logging allows **60 read requests a minute per project**, shared by everything that reads the project's logs: other NudgeBee users, your own tools and the Google Cloud console. One NudgeBee query uses at most three requests. Listing fields, suggesting values and previewing the query use none.
+
+When a query stops before it has searched the whole time range, the results show **Showing the newest matching lines only**. Narrow the time range or add filters to see the rest.
+
+### Logs Cloud Logging does not keep
+
+NudgeBee can read only what Cloud Logging stores. If a log sink exclusion drops a namespace's logs, or routes them out of the project, that namespace still appears in the drop-down (suggestions come from the cluster's pods) but its queries return no lines.
+
+---
+
+## Verify the Connection
+
+1. On the cluster's Logs tab, pick **Google Cloud Logging** in the **Log Provider** menu.
+2. Add a filter such as `namespace = <a namespace on the cluster>` and click **Run Query**.
+3. Confirm the rows come from that namespace and fall inside the time range, and that the query shown above them names the same filter.
+
+---
+
+## Troubleshooting
+
+### The Connect banner does not appear
+
+The banner appears only when every prerequisite above is met. Check them in order: the feature switch, your permissions, whether the cluster is GKE, whether its project is connected in NudgeBee, and whether its pod logs reach Cloud Logging. If the logs were connected before and then disabled, the tab says so instead: *Pod logs from Cloud Logging are connected for this cluster but disabled. Enable them in Integrations to read them here.*
+
+### Connect fails
+
+**Could not connect pod logs from Cloud Logging** is shown with one of these reasons:
+
+| Message | What to do |
+|---|---|
+| `Cloud Logging has no pod logs from this cluster in the last hour; check that workload logging is on for this GKE cluster` | Turn on workload logging for the cluster, or check that its pods have written logs in the last hour. |
+| `Cloud Logging did not finish checking the last hour for this cluster's pod logs; try again` | Try again. |
+| `Cloud Logging read quota reached for project <project> (60 requests per minute); retry in a minute` | Wait a minute and try again. Something else is reading the project's logs heavily. |
+| `the connected GCP account cannot read this cluster's logs; grant its service account roles/viewer (or roles/logging.viewer) on project <project>` | Grant the service account **Viewer** or **Logs Viewer** on the project. |
+| `you need read access to the cloud account this cluster runs in to connect its logs` | Ask an admin who can read that GCP account to connect, or to give you access. |
+| `you need permission to manage integrations on this cluster` | Ask an admin who can manage integrations on the cluster. |
+| `cloud logs are available for AKS, GKE and EKS clusters only; this cluster's agent reports none of them` | This source works for GKE clusters only. |
+| `this cluster's agent does not report its GKE cluster name; upgrade the agent` | Upgrade the NudgeBee agent on the cluster. |
+| `this cluster's agent no longer reports the GKE cluster name it detected (<name>); upgrade or restart the agent` | Upgrade or restart the NudgeBee agent. |
+| `this cluster's agent does not report its GCP project and location; upgrade the agent` | Upgrade the NudgeBee agent on the cluster. |
+| `no GKE cluster named <name> in <location> of project <project> was found in a connected GCP account; connect that project or wait for the next inventory sync` | Connect the project in NudgeBee, or wait for the next inventory sync. |
+| `<n> GKE clusters named <name> in project <project> match this agent's region and zone; the cluster can't be told apart` | Contact NudgeBee support with the cluster name. |
+| `Cloud Logging container logs are already connected` | The cluster is already connected; pick **Google Cloud Logging** in the **Log Provider** menu. |
+
+### Queries fail
+
+| Message | What to do |
+|---|---|
+| `cloud logs are not connected for this cluster; connect them from the cluster's Logs tab` | Connect the cluster (Step 1), or enable its connection in **Integrations**. |
+| `this cluster's agent now reports a different cloud cluster than the one that was connected; delete the cloud logs connection in Integrations and connect again from the cluster's Logs tab` | The agent now runs on another cluster. Delete the connection in **Integrations** and connect again. |
+| `gcp container logs: Cloud Logging stopped partway through reading this window, often because the project's read quota (60 requests per minute) ran out; retry in a minute` | Wait a minute and run the query again. |
+| `gcp container logs: Cloud Logging did not finish searching this window; narrow the time range or the filters` | Narrow the time range or add filters. |
+| `gcp container logs: paging reaches only the first 1000 lines; page further back by narrowing the time window` | Narrow the time range to reach older lines. |
+| `gcp container logs: filtering by "node" is not available for GKE pod logs` | Filter by `pod`, `namespace` or `app` instead. The same applies to `stream`, `service`, `cluster` and `trace_id`. |
+| `gcp container logs: search message with _icontains or _nicontains` | Use contains or does not contain on the message. |
+| `gcp container logs: _icontains on message: a value of just * matches every line in Cloud Logging; remove the filter to see every line` | Remove the filter. Cloud Logging reads a lone `*` as "this field exists". A `*` among other characters is searched as written. |
+| `gcp container logs: "loud" is not a Cloud Logging severity; use one of DEFAULT, DEBUG, …` | Use one of the severity values listed above. |
+| `gcp container logs: Cloud Logging sorts by time only, not by "pod"` | Sort by time. |
+| `gcp container logs: the filter is <n> characters, more than Cloud Logging's 20000; use fewer values` | Use fewer values in your `in` and `not in` filters. |
+
+The read quota and access messages from the Connect table can also appear on a query, prefixed with `gcp container logs:`, and have the same fixes.
+
+A query that runs for more than 30 seconds fails. Narrow the time range or add filters.
+
+---
+
+## Notes
+
+- No credential is stored for this source. Queries run as the GCP account already connected in NudgeBee.
+- Each query is limited to the cluster's own container logs (its project, location and cluster name), so a project shared by several clusters returns only this cluster's logs.
+- One connection per cluster. Its name and cluster cannot be changed. You can change whether it is the cluster's default log provider.
+- Connect records which GKE cluster it connected. If the cluster's agent later reports a different cluster, queries stop until you delete the connection and connect again.
+- A page of results holds at most 1,000 lines, and paging reaches the first 1,000.
+- Turning the feature off hides the Connect offer. Clusters already connected keep reading their logs.
+
+---
+
+## Helpful Links
+
+- [About GKE logs (Google Cloud)](https://cloud.google.com/kubernetes-engine/docs/concepts/about-logs)
+- [Cloud Logging quotas and limits (Google Cloud)](https://cloud.google.com/logging/quotas)
+- [GCP account in NudgeBee](../../features/Cloud/GCP.md)
+- [Tenant Settings → Features](../../features/tenant-settings.md#features)
