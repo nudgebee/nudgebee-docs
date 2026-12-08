@@ -43,6 +43,7 @@ NudgeBee reads telemetry from the platforms below. Connect any combination — f
 | Azure Application Insights | Traces | [Azure App Insights](./azure_app_insights.md) |
 | Azure Monitor (AKS pod logs) | Logs | [Azure Monitor Logs for AKS](./azure_monitor_aks_logs.md) — connected from the cluster's Logs tab, no separate integration |
 | Google Cloud Logging (GKE pod logs) | Logs | [Google Cloud Logging for GKE](./google_cloud_logging_gke_logs.md) — connected from the cluster's Logs tab, no separate integration |
+| Amazon CloudWatch Logs (EKS pod logs) | Logs | [CloudWatch Logs for EKS](./cloudwatch_eks_logs.md) — connected from the cluster's Logs tab, no separate integration |
 | Loggly | Logs | [Loggly](./loggly.md) |
 | Observe | Logs | [Observe](./observe.md) |
 | Splunk Enterprise / Splunk Cloud Platform | Metrics, logs, traces | [Splunk Enterprise](./splunk_enterprise.md) |
