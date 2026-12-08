@@ -21,6 +21,7 @@ NudgeBee does not store user passwords. Sign-in is handled through SSO providers
 ## Authorization & Access Control
 - NudgeBee provides role-based access control (RBAC) across tenants and accounts with built-in roles: **Tenant Admin** (`tenant_admin`), **Tenant Admin Read-Only** (`tenant_admin_readonly`), **Account Admin** (`account_admin`), **Account Admin Read-Only** (`account_admin_readonly`), **K8s Namespace Admin** (`k8s_namespace_admin`), and **K8s Namespace Admin Read-Only** (`k8s_namespace_admin_readonly`), alongside customizable permissions for user groups.
 - User access can be scoped to specific accounts or granted tenant-wide, with full audit logging for administrative changes.
+- In the Enterprise and Cloud editions, [Custom Roles](./custom-roles.md) add roles you define module by module, on top of the built-in roles.
 
 ## Kubernetes Agent RBAC & Least-Privilege Permissions
 
