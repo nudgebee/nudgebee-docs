@@ -42,6 +42,8 @@ Start on **[Home](./home.md)** — one account's open issues, savings, security 
 
 - **[SLOs & Error Budgets](./slo.md)** — Define and track Service Level Objectives and multi-window burn rate alerts to ensure your services meet reliability targets.
 
+- **[Custom Roles](./custom-roles.md)** <Enterprise/> — Define roles module by module (Read, Write, Execute), limit them to chosen accounts and integrations, and give them to people and groups on top of the built-in roles.
+
 - **[Security & Authorization](./security.md)** — Role-based access control, encryption, least-privilege agent permissions, and audit trails.
 
 - **[Tenant Settings](./tenant-settings.md)** — Tenant-wide configuration: self-onboarding, telemetry label mapping, and per-tenant feature flags.

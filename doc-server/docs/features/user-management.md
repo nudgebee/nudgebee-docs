@@ -18,6 +18,7 @@ Who can use NudgeBee and what they can do: **Users**, **Groups**, **Roles**, **O
 | **Name**, **Email** | The user (sortable) |
 | **Status** | Active, Inactive or Suspended |
 | **Role** | Built-in and custom roles. A user's effective access can also come from their groups |
+| **Permissions** | **Permissions · N**: everything the user can do, from their own roles and their groups' roles. Click for a breakdown. Filled in when [custom roles](./custom-roles.md) are on and you can read roles |
 | **Group** | Groups the user belongs to |
 | **Last Accessed** | When they last used NudgeBee |
 
@@ -45,11 +46,9 @@ Give the same roles to many people at once.
 | **Roles** | Roles its members receive |
 | **Created At** | When it was created |
 
-*Add Group* has **Group Info**, **Assign Roles** and **Members**. Roles are assigned on two tabs: **Tenant** (Admin, ReadOnly Admin or a custom role, for the whole tenant) and **Account** (Admin, ReadOnly Admin or a custom role, for chosen accounts).
+*Add Group* has **Group Info** and **Members**; **Assign Roles** appears once the group is saved. Built-in roles are assigned on two tabs: **Tenant** (Tenant Admin or Tenant Admin (Read-only), for the whole tenant) and **Account** (Account Admin or Account Admin (Read-only), for chosen accounts). Custom roles have their own **Custom Roles** section; where each one reaches is set on the role itself.
 
 ## Roles
-
-Available in the Enterprise edition when the **Custom roles** feature is on (see [Tenant Settings → Features](./tenant-settings.md#features)).
 
 **Built-in roles** (read-only):
 
@@ -62,7 +61,7 @@ Available in the Enterprise edition when the **Custom roles** feature is on (see
 | **K8s Namespace Admin** | Manage the Kubernetes namespaces it is assigned to |
 | **K8s Namespace Admin (Read-only)** | See the namespaces it is assigned to |
 
-**Custom roles** add permissions on top of a user's built-in roles; they don't change which data a user can see. **New role** opens the editor: **Name**, **Description**, then permissions per module on three tabs — **Tenant-level**, **Account-level** and **Integrations** — with **Read**, **Write** and **Execute** columns (**Read data**, **Make changes** and **Manage** on the Integrations tab). The list shows each custom role's **Permissions** count and how many **Users** and **Groups** have it. Only tenant admins can create or change roles; users with read access to custom roles can view them.
+**Custom roles** <Enterprise/> <Cloud/> add permissions on top of a user's built-in roles, module by module, and reach data on the accounts the role names. The **Roles** tab appears when a tenant admin turns on **Custom roles** in [Tenant Settings → Features](./tenant-settings.md#features). See [Custom Roles](./custom-roles.md) for the editor, scopes and every module.
 
 ## Ownership
 
