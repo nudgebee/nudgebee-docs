@@ -162,13 +162,13 @@ Examples:
 
 | You pick | The policy covers |
 |---|---|
-| Nothing (one empty row) | The **whole organisation**. |
+| Nothing (one empty row) | The **whole organization**. |
 | Environment **Production** | Every account and integration in Production. Adding a cluster to Production later brings it under the policy; taking it out lifts the policy from it. |
 | Integration `prod-eks`, any environment | That cluster, whichever environment it's in. |
 | `prod-eks` › namespace `payments` | Everything in the `payments` namespace of that cluster. |
 | `prod-eks` › `payments` › Deployment `*-api` | Deployments ending in `-api` in `payments`, such as `orders-api`, and the pods they run. |
 
-Click **+ Resource** to add another row, up to 50. A change is covered if it lands in **any** row. Every row needs something picked: an empty row next to others is refused, because it would quietly mean the whole organisation.
+Click **+ Resource** to add another row, up to 50. A change is covered if it lands in **any** row. Every row needs something picked: an empty row next to others is refused, because it would quietly mean the whole organization.
 
 **When a change doesn't say enough.** Some changes don't show exactly where they land, for example a command that selects pods by label, or a step that names only an account. If the policy can't tell whether such a change is inside its resource, a Block stops it and Ask first asks, rather than guess. The reason says so: *can't tell whether this touches Deployment \*-api*.
 
@@ -421,7 +421,7 @@ Every organization has two built-in policies, given to everyone. They apply to *
 
 | Policy | What it does | Example |
 |---|---|---|
-| **Unclassified commands** | **Ask first**, with two approvers, for this request only, expiring after 2 hours. Applies when NuBi or a task agent calls a tool with a command that Nudgebee can't match to one action, so it can't tell whether it reads or changes something. | A command the tool's own rules don't recognise. Before policies, such a call ran as a read. |
+| **Unclassified commands** | **Ask first**, with two approvers, for this request only, expiring after 2 hours. Applies when NuBi or a task agent calls a tool with a command that Nudgebee can't match to one action, so it can't tell whether it reads or changes something. | A command the tool's own rules don't recognize. Before policies, such a call ran as a read. |
 | **Obfuscated commands** | **Block.** Applies to a command NuBi or a task agent writes that hides what it runs: downloaded or decoded text piped into a shell, `eval`, or a shell run on a variable. | `echo … \| base64 -d \| sh`, `bash <(curl …)`, `sh -c "$CMD"` |
 
 ## Check access
