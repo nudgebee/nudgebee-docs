@@ -110,7 +110,7 @@ OpenObserve's editor adds indentation and closing braces as you type. Paste the 
 | **Template** | The template from Step 2 |
 | **URL** | The NudgeBee URL **without** the token: `https://<your-nudgebee-domain>/api/webhooks/openobserve` |
 | **Method** | `POST` |
-| **Headers** | Header `Authorization`, value `Bearer <token>`, both as shown in the setup dialog |
+| **Headers** | Header `Authorization`, value `Bearer <generated-token>`, both as shown in the setup dialog |
 | **Skip TLS Verify** | Off |
 
 ![The OpenObserve destination form filled in for NudgeBee, with an Authorization header](../../../static/img/integrations/openobserve-destination.png)

@@ -159,7 +159,7 @@ A few other labels, such as `workload` and `job_name`, are checked in between. T
 | The delivery shows **failed** in the Activity Log with `payload has no 'alerts' array` | The channel type isn't **Webhook** | Set **Type** to **Webhook** in the SigNoz channel |
 | Event appears with no workload linked | The rule doesn't group by Kubernetes attributes | Group the rule by `k8s.namespace.name` and `k8s.deployment.name` or `k8s.pod.name` |
 | Alerts never resolve in NudgeBee | **Send resolved alerts** is off | Turn it on in the SigNoz channel |
-| A SigNoz **Error** alert shows as Low priority | `error` is not one of the severities NudgeBee maps | Use **Critical** or **Warning** in the rule |
+| A SigNoz **Error** alert shows as Low priority | NudgeBee gives `error` the Low priority. Only `critical` and `high` become High | Use **Critical** or **Warning** in the rule |
 | Creating an alert rule from NudgeBee fails with `no SigNoz notification channel posts to this account's Nudgebee SigNoz webhook …` | No SigNoz channel URL carries this integration's token | Add the URL, `?token=` included, as a Webhook channel (Step 2) |
 | Saving fails with `only one 'signoz_webhook' integration per account is supported` | The account already has a SigNoz Webhook | Use the existing integration's URL, or remove it first |
 
