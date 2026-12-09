@@ -52,6 +52,7 @@ documenting these features are marked with an <Enterprise/> or <Cloud/> badge.
 | **SAML 2.0 SSO** | <Enterprise/> <Cloud/> | Community supports OAuth SSO (Google, Okta, OneLogin, Azure AD / B2C, Auth0), magic-link email, and credentials login — but the SAML 2.0 flow (with IdP-driven user provisioning and group-to-role mapping) is Enterprise-only. See [Authentication](./integrations/Authentication/index.md). |
 | **NudgeBee-managed & proprietary LLM/SLM models** (`nb-llm`, `nb-slm`, `nb-text-embeddings`) | <Enterprise/> <Cloud/> | Community users connect their own model via [BYOM](./integrations/LLM/index.md). |
 | **Custom roles** | <Enterprise/> <Cloud/> | Community has the built-in roles (Tenant Admin, Account Admin, K8s Namespace Admin and their read-only forms). Roles you define module by module, with Read, Write and Execute per module and their own account and integration scope, are Enterprise-only. See [Custom Roles](./features/custom-roles.md). |
+| **Policies** | <Enterprise/> <Cloud/> | Ask first, Limit and Block on changes made by people, NuBi, task agents and automations, with approvals, weekly windows and a monitor mode. See [Policies](./features/policies.md). |
 | **Multi-tenant self-signup** | <Cloud/> | Community and Enterprise installs are single-tenant. The self-serve signup flow (creates a new tenant per signup) is exclusive to NudgeBee Cloud. |
 | **Cloud-marketplace billing** (AWS / Azure subscriptions) | <Cloud/> | Marketplace purchase callbacks and billing are SaaS-only. |
 

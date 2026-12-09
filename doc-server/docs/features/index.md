@@ -44,6 +44,8 @@ Start on **[Home](./home.md)** — one account's open issues, savings, security 
 
 - **[Custom Roles](./custom-roles.md)** <Enterprise/> — Define roles module by module (Read, Write, Execute), limit them to chosen accounts and integrations, and give them to people and groups on top of the built-in roles.
 
+- **[Policies](./policies.md)** <Enterprise/> — Make changes by people, NuBi, task agents and automations ask for approval first, stay under a limit, or stop, for example a weekend change freeze on production. Given through custom roles.
+
 - **[Security & Authorization](./security.md)** — Role-based access control, encryption, least-privilege agent permissions, and audit trails.
 
 - **[Tenant Settings](./tenant-settings.md)** — Tenant-wide configuration: self-onboarding, telemetry label mapping, and per-tenant feature flags.

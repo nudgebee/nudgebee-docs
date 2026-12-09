@@ -63,6 +63,8 @@ Give the same roles to many people at once.
 
 **Custom roles** <Enterprise/> <Cloud/> add permissions on top of a user's built-in roles, module by module, and reach data on the accounts the role names. The **Roles** tab appears when a tenant admin turns on **Custom roles** in [Tenant Settings → Features](./tenant-settings.md#features). See [Custom Roles](./custom-roles.md) for the editor, scopes and every module.
 
+**Policies** <Enterprise/> <Cloud/> make changes that roles allow ask for approval first, stay under a limit, or stop, for people, NuBi, task agents and automations. The **Policies** tab appears when a tenant admin turns on **Policies** in [Tenant Settings → Features](./tenant-settings.md#features). See [Policies](./policies.md).
+
 ## Ownership
 
 Rules that assign owners to resources automatically, so alerts and recommendations reach the right team.

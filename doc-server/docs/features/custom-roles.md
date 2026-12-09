@@ -363,7 +363,7 @@ These stay with tenant admins (some with super admins), whatever a role ticks. T
 
 When **Policies** is turned on for your organization, the role editor shows two more things:
 
-- **Policies in this role**: pick policies. Whoever holds the role is held by them (**Ask first**, **Limit**, **Block**) for what they, NuBi acting for them, task agents and Automations change. Edit the policies themselves on **Admin → Access & Users → Policies**.
+- **Policies in this role**: pick policies. Whoever holds the role is held by them (**Ask first**, **Limit**, **Block**) for what they, NuBi acting for them, task agents and Automations change. Edit the policies themselves on **Admin → Access & Users → Policies**; see [Policies](./policies.md) for every option, with examples.
 - Under **Assigned to**: **Everyone** (every person and every task agent) and **All task agents** (every task agent, now and later).
 
 A role given to **Everyone** or **All task agents** holds policies only. Its permission boxes are grayed out and cleared when you save, and people's access comes from their own roles. Deleting a role that holds policies stops those policies applying to everyone the role was given to.
@@ -419,5 +419,6 @@ Every role change is recorded in the [Audit Log](./user-management.md#audit-log)
 
 - [Access & Users](./user-management.md): users, groups, built-in roles and the Audit Log
 - [Tenant Settings → Features](./tenant-settings.md#features): the **Custom roles** switch
+- [Policies](./policies.md): Ask first, Limit and Block, held through roles
 - [Security](./security.md): sign-in and the built-in role model
 - [Editions](../editions.md): what each edition includes
