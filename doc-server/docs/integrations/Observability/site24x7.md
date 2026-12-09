@@ -24,7 +24,7 @@ Site24x7 uses Zoho accounts, so the credentials come from Zoho's API console, no
 
 1. Open the Zoho API console of **your data center**, signed in as a Site24x7 user who can see the monitors NudgeBee should read:
 
-    | Site24x7 domain | Data centre | API console |
+    | Site24x7 domain | **Data centre** value | API console |
     |---|---|---|
     | `site24x7.com` | `us` | `https://api-console.zoho.com` |
     | `site24x7.eu` | `eu` | `https://api-console.zoho.eu` |
@@ -76,7 +76,7 @@ Navigate to **Admin** > **Integrations** > **Observability** tab and click **Sit
 ### Configuration Fields
 
 * **Data centre \*** *(Required)*
-    * It starts on `Us`. Change it unless your account is on `site24x7.com`. Where the Site24x7 account lives: `us` (site24x7.com), `eu`, `in`, `au` (net.au), `cn`, `jp`, `ca`, `uk`, `ae` or `sa`. NudgeBee calls only that data center's Site24x7 and Zoho hosts.
+    * The dropdown starts on **Us** (the value `us`). Change it unless your account is on `site24x7.com`. Where the Site24x7 account lives: `us` (site24x7.com), `eu`, `in`, `au` (net.au), `cn`, `jp`, `ca`, `uk`, `ae` or `sa`. NudgeBee calls only that data center's Site24x7 and Zoho hosts.
 * **Client ID \*** and **Client secret \*** *(Required)*
     * From Step 1.
 * **Integration Config Name \*** *(Required)*
