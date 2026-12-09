@@ -6,7 +6,7 @@ sidebar_label: Custom Roles
 # Custom Roles <Enterprise/> <Cloud/>
 
 :::info[Enterprise / Cloud feature]
-Custom roles are part of the **Enterprise** and **Cloud** editions. The free **Community** edition has the built-in roles only (Tenant Admin, Account Admin and K8s Namespace Admin, each with a read-only form). The **Roles** tab and the custom-role actions are not in Community builds. See [Editions](../editions.md).
+Custom roles are part of the **Enterprise** and **Cloud** editions. The free **Community** edition has the built-in roles only (Tenant Admin and Account Admin, each with a read-only form). The **Roles** tab and the custom-role actions are not in Community builds. See [Editions](../editions.md).
 :::
 
 **Admin → Access & Users → Roles**
@@ -77,7 +77,7 @@ This overrides every tenant's switch: built-in roles only, no **Roles** tab, and
 
 The tab has two tables.
 
-**Built-in roles** lists **Tenant Admin**, **Tenant Admin (Read-only)**, **Account Admin** and **Account Admin (Read-only)**. They can't be edited or deleted. The K8s Namespace roles are not listed here. They are assigned per account and namespace, from the user's and group's own settings.
+**Built-in roles** lists **Tenant Admin**, **Tenant Admin (Read-only)**, **Account Admin** and **Account Admin (Read-only)**. They can't be edited or deleted.
 
 | Column | Meaning |
 |---|---|
@@ -140,7 +140,7 @@ A few of these don't reach everything their name suggests:
 - **AI Gateway** settings, routing rules, tiers and rate limits stay with tenant admins. Only the usage views are grantable.
 - **Tenants: Write** can't change the settings that guard access: the **Custom roles** and **Policies** switches, other admin-only features, the default sign-in role, allowed sign-in domains and AWS onboarding settings still need a tenant admin.
 - **Users: Write** can add users and edit them, and create and revoke the holder's own API tokens. It can't give anyone a role, suspend a tenant admin, or remove anyone from the organization.
-- **User Groups: Write** can change a group's members only when the holder already has everything the group gives: each built-in account, namespace or environment role the group carries must already be theirs, directly or through another group. Groups that carry a tenant-level built-in role or a custom role, and groups named as approvers in a policy, stay with tenant admins. Through an API key, only groups that carry no role can be changed.
+- **User Groups: Write** can change a group's members only when the holder already has everything the group gives: each built-in account or environment role the group carries must already be theirs, directly or through another group. Groups that carry a tenant-level built-in role or a custom role, and groups named as approvers in a policy, stay with tenant admins. Through an API key, only groups that carry no role can be changed.
 
 ### Account-level permissions
 

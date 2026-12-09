@@ -58,8 +58,6 @@ Give the same roles to many people at once.
 | **Tenant Admin (Read-only)** | See everything, change nothing |
 | **Account Admin** | Manage the accounts it is assigned to |
 | **Account Admin (Read-only)** | See the accounts it is assigned to |
-| **K8s Namespace Admin** | Manage the Kubernetes namespaces it is assigned to |
-| **K8s Namespace Admin (Read-only)** | See the namespaces it is assigned to |
 
 **Custom roles** <Enterprise/> <Cloud/> add permissions on top of a user's built-in roles, module by module, and reach data on the accounts the role names. The **Roles** tab appears when a tenant admin turns on **Custom roles** in [Tenant Settings → Features](./tenant-settings.md#features). See [Custom Roles](./custom-roles.md) for the editor, scopes and every module.
 

@@ -51,7 +51,7 @@ The graph rebuilds every hour. The **Last synced** time at the top of the Filter
 
 ## Who can see it
 
-Every role that can use Troubleshoot can open the Knowledge Graph, from namespace admins to tenant admins. A user with a custom role needs the `kg:Read` permission; without it the tab is shown but grayed out.
+Every role that can use Troubleshoot can open the Knowledge Graph, from read-only account admins to tenant admins. A user with a custom role needs the `kg:Read` permission; without it the tab is shown but grayed out.
 
 Only tenant admins see the **Settings** button. It controls which accounts and flow sources feed the graph (see [Coverage](./data-sources.md#choose-what-feeds-the-graph-coverage)), and is where dependencies and resources no collector can see are declared by hand (see [Manual Declarations](./manual-declarations.md)).
 
