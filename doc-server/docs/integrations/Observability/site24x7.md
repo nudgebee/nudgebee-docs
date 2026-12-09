@@ -12,7 +12,7 @@ To receive Site24x7 alerts in NudgeBee, also set up the [Site24x7 Webhook](../We
 ## Prerequisites
 
 - A paid Site24x7 account. Free accounts have no API access.
-- Its **data center**: the domain you sign in to (`site24x7.com` is `us`, `site24x7.in` is `in`, `site24x7.eu` is `eu`, and so on).
+- Its **data center**. It is the domain in your browser's address bar when you are signed in to Site24x7: `site24x7.com` is `us`, `site24x7.in` is `in`, `site24x7.eu` is `eu`, and so on.
 - A Zoho **Self Client** made in the Zoho API console of the same data center (Step 1).
 - For Kubernetes clusters, the Site24x7 Kubernetes agent with its **cluster agent** on (see [Kubernetes Pages](#kubernetes-pages)).
 
@@ -20,11 +20,40 @@ To receive Site24x7 alerts in NudgeBee, also set up the [Site24x7 Webhook](../We
 
 ## Step 1: Create a Zoho Self Client for NudgeBee
 
-1. Sign in to the Zoho API console of your data center, for example `https://api-console.zoho.com` for `us` or `https://api-console.zoho.in` for `in`, with a Site24x7 user that can see the monitors NudgeBee should read.
-2. Click **Add Client** > **Self Client** > **Create**.
-3. Open the **Client Secret** tab and copy the **Client ID** (it starts with `1000.`) and the **Client Secret**.
+Site24x7 uses Zoho accounts, so the credentials come from Zoho's API console, not from Site24x7 itself.
 
-NudgeBee asks Zoho for these read scopes itself; you do not generate a grant code:
+1. Open the Zoho API console of **your data center**, signed in as a Site24x7 user who can see the monitors NudgeBee should read:
+
+    | Site24x7 domain | **Data centre** value | API console |
+    |---|---|---|
+    | `site24x7.com` | `us` | `https://api-console.zoho.com` |
+    | `site24x7.eu` | `eu` | `https://api-console.zoho.eu` |
+    | `site24x7.in` | `in` | `https://api-console.zoho.in` |
+    | `site24x7.net.au` | `au` | `https://api-console.zoho.com.au` |
+    | `site24x7.cn` | `cn` | `https://api-console.zoho.com.cn` |
+    | `site24x7.jp` | `jp` | `https://api-console.zoho.jp` |
+    | `site24x7.ca` | `ca` | `https://api-console.zohocloud.ca` |
+    | `site24x7.uk` | `uk` | `https://api-console.zoho.uk` |
+    | `site24x7.ae` | `ae` | `https://api-console.zoho.ae` |
+    | `site24x7.sa` | `sa` | `https://api-console.zoho.sa` |
+
+    A Self Client made in another data center's console fails with `invalid_client`.
+
+2. Click **Add Client**.
+
+![The Zoho API Console Applications page, with Add Client and an existing Self Client](../../../static/img/integrations/zoho-api-console-applications.png)
+
+3. On the **Self Client** card, click **Create Now** and confirm.
+
+![The Choose a Client Type page with the Self Client card](../../../static/img/integrations/zoho-choose-self-client.png)
+
+    Zoho allows **one Self Client per user**. If the card says *You have already created a client of this type*, close this page and open **Self Client** from the Applications list instead.
+
+4. Open the **Client Secret** tab. Copy the **Client ID**, which starts with `1000.`, and the **Client Secret**, with the copy icons next to them.
+
+![The Self Client's Client Secret tab, with the Client ID and Client Secret (values hidden here)](../../../static/img/integrations/zoho-self-client-secret.png)
+
+You do not need the **Generate Code** tab. NudgeBee asks Zoho for these read scopes itself; you do not generate a grant code:
 
 | Scope | Used for |
 |-------|----------|
@@ -32,7 +61,7 @@ NudgeBee asks Zoho for these read scopes itself; you do not generate a grant cod
 | `Site24x7.Reports.Read` | Monitor data, alarms and current status |
 | `Site24x7.Operations.Read` | AppLogs, only when Site24x7 is a default log provider |
 
-Use this Self Client for NudgeBee alone. Zoho issues at most 10 access tokens per 10 minutes for one client, and another tool sharing it can use them up.
+Use this Self Client for NudgeBee alone. Zoho issues at most 10 access tokens per 10 minutes for one client, and another tool sharing it can use them up. Since each user has only one Self Client, consider a dedicated Site24x7 user for NudgeBee.
 
 ---
 
@@ -47,13 +76,15 @@ Navigate to **Admin** > **Integrations** > **Observability** tab and click **Sit
 ### Configuration Fields
 
 * **Data centre \*** *(Required)*
-    * Where the Site24x7 account lives: `us` (site24x7.com), `eu`, `in`, `au` (net.au), `cn`, `jp`, `ca`, `uk`, `ae` or `sa`. NudgeBee calls only that data center's Site24x7 and Zoho hosts.
+    * The dropdown starts on **Us** (the value `us`). Change it unless your account is on `site24x7.com`. Where the Site24x7 account lives: `us` (site24x7.com), `eu`, `in`, `au` (net.au), `cn`, `jp`, `ca`, `uk`, `ae` or `sa`. NudgeBee calls only that data center's Site24x7 and Zoho hosts.
 * **Client ID \*** and **Client secret \*** *(Required)*
     * From Step 1.
 * **Integration Config Name \*** *(Required)*
     * A descriptive name, e.g. `Site24x7 Production`.
 * **Accounts \*** *(Required)*
     * The NudgeBee accounts that read this Site24x7 account. Select the same accounts as the Site24x7 webhook.
+* **Environments**
+    * Optional. Groups this integration with the accounts and tools of the same environment.
 * **Use as the default source**
     * One row per selected account:
     * **Default Metrics Provider**: the account's VM or Kubernetes pages, and its AI questions about metrics, read Site24x7.

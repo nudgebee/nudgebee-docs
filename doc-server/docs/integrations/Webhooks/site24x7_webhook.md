@@ -19,6 +19,7 @@ To add the monitor's data and recent alarms to each event, and to read Site24x7 
 3. Fill in the configuration:
    - **Integration Config Name**: a descriptive name (e.g., `Site24x7 Production`).
    - **Accounts**: the NudgeBee account that receives alerts. Select one account; to send each customer or cluster to its own account, see [Route Alerts to Accounts](#route-alerts-to-accounts).
+   - **Environments**: optional. Groups this webhook with the accounts and tools of the same environment.
 
 ![The Add Site24x7 Webhook Account form](../../../static/img/integrations/webhook-site24x7.png)
 
@@ -34,17 +35,35 @@ The token is a credential; treat it like a password.
 
 ## Step 2: Add the Webhook in Site24x7
 
-1. In Site24x7, go to **Admin** > **Third-Party Integrations**, click **Add** and choose **Webhooks**.
-2. Set:
-   - **Hook URL**: the URL from Step 1. To keep the token out of the URL, use the URL without `?token=…` and add a custom header **Authorization** with the value `Bearer <your-webhook-token>`.
-   - **HTTP Method**: `POST`.
-   - **Post as JSON**: on.
-   - **Send Incident Parameters**: on.
-   - **Trouble** and **Critical** alerts: on, if you want them in NudgeBee as well as **Down**.
-   - **Resources**: all monitors, or the monitors, groups or tags you want in NudgeBee.
-3. Save the integration.
+1. In Site24x7, go to **Admin** > **Third-Party Integrations** > **Integrations** and click **Add Third-Party Integration**.
 
-Site24x7 sends one post when a monitor's status changes and one when it is Up again. You do not write a body template: NudgeBee reads Site24x7's own incident parameters.
+![The Third-Party Integrations page in Site24x7, with Add Third-Party Integration](../../../static/img/integrations/site24x7-third-party-integrations.png)
+
+2. On the **Webhooks** card, click **Integrate Now**.
+
+![The Webhooks card with Integrate Now](../../../static/img/integrations/site24x7-webhooks-card.png)
+
+3. Fill in the form. The outlined fields are the ones to set or check:
+
+![The Site24x7 Webhooks form, with the fields to set outlined](../../../static/img/integrations/site24x7-webhook-form.png)
+
+| Field | Set it to |
+|---|---|
+| **Integration Name** | A name you will recognize, for example `NudgeBee`. |
+| **Hook URL** | The URL from Step 1. |
+| **HTTP Method** | **POST**. The form starts on GET, and NudgeBee accepts only POST. |
+| **Post as JSON** | Ticked. It starts unticked. |
+| **Send Incident Parameters** | Ticked (the default). NudgeBee reads Site24x7's own incident parameters, so you do not write a body template. |
+| **HTTP Request Headers** | Optional. To keep the token out of the URL, set **Hook URL** to the URL without `?token=…` and add the header **Authorization** with the value `Bearer <your-webhook-token>`. |
+| **Authentication Method** | Leave the user name and password empty. The token is the authentication. |
+| **Integration Level** | **All Monitors** (the default), or the **Monitors**, **Tags** or **Monitor Groups** you want in NudgeBee. |
+| **Trigger Alerts when Status Change** | **Down** is ticked by default. Also tick **Trouble** and **Critical** to get those alerts in NudgeBee. |
+
+Leave the other fields as they are.
+
+4. Click **Save**.
+
+Site24x7 sends one post when a monitor's status changes and one when it is Up again.
 
 ---
 
@@ -124,9 +143,11 @@ If you already send Site24x7 alerts to NudgeBee by email, stop the email path fo
 | Issue | Resolution |
 |-------|------------|
 | HTTP `401` | The token is missing or wrong. Copy the URL again from the integration, or check the `Authorization: Bearer <token>` header. |
-| HTTP `400` naming a field | The post had no status, monitor ID or monitor name. Turn on **Send Incident Parameters** and **Post as JSON**. |
-| Events never resolve | Site24x7 did not post the monitor's Up. Check that the webhook's **Resources** include the monitor. |
-| Trouble alerts are missing | Turn on **Trouble** (and **Critical**) in the Site24x7 webhook. |
+| HTTP `400` naming `payload` | The post was not JSON. Tick **Post as JSON**. |
+| HTTP `400` naming another field | The post had no status, monitor ID or monitor name. Tick **Send Incident Parameters**. |
+| HTTP `404` | **HTTP Method** is not **POST**. The form starts on GET. |
+| Events never resolve | Site24x7 did not post the monitor's Up. Check that the webhook's **Integration Level** includes the monitor. |
+| Trouble alerts are missing | Tick **Trouble** (and **Critical**) under **Trigger Alerts when Status Change** in the Site24x7 webhook. |
 | Two events per incident | The email path still forwards Site24x7 alerts. See [Moving Off Email Alerts](#moving-off-email-alerts). |
 | Kubernetes alerts link to nothing | The alert went to an account that is not its cluster's. Add an account mapping rule on `s247_cluster`. |
 | Alerts land in the wrong account | Add an account mapping rule on `s247_tags` or `s247_cluster`. |
