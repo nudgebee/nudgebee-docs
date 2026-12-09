@@ -50,7 +50,7 @@ Custom roles are off until a tenant admin turns them on: **Admin → Tenant Sett
 - **Off:** the **Roles** tab disappears and only the built-in roles apply. Anyone relying on a custom role loses the access it gave them, at once. The roles and their assignments are kept, and they apply again when the switch is turned back on.
 - Only a tenant admin can change the switch. A custom role can't, even one that may change other tenant settings.
 - **Task agents need it.** A task agent acts through a custom role of its own, so installing one is refused while custom roles are off. Turning them off takes away the rights of the task agents that are already installed.
-- **Licensed installs:** if your Enterprise license key includes custom roles, the server turns the switch on itself and turns it back on within 10 minutes if someone turns it off. To keep custom roles off on such an install, use the [kill switch](#turn-custom-roles-off-for-a-whole-self-hosted-install). When the license expires, the switch the license set is removed. Signed-in people can take up to 30 minutes to see a change the license makes.
+- **Licensed installs:** if your Enterprise license key includes custom roles, the server turns the switch on, unless a tenant admin has already set it. A tenant admin's **Off** wins: the license never turns custom roles back on, not even after the license is renewed. When the license expires, or a new key no longer includes custom roles, the server removes the switch it turned on; a switch a tenant admin turned off stays off.
 
 ### Turn custom roles off for a whole self-hosted install
 
@@ -140,7 +140,7 @@ A few of these don't reach everything their name suggests:
 - **AI Gateway** settings, routing rules, tiers and rate limits stay with tenant admins. Only the usage views are grantable.
 - **Tenants: Write** can't change the settings that guard access: the **Custom roles** and **Policies** switches, other admin-only features, the default sign-in role, allowed sign-in domains and AWS onboarding settings still need a tenant admin.
 - **Users: Write** can add users and edit them, and create and revoke the holder's own API tokens. It can't give anyone a role, suspend a tenant admin, or remove anyone from the organization.
-- **User Groups: Write** can't change the members of a group that carries a tenant-level built-in role or any custom role.
+- **User Groups: Write** can change a group's members only when the holder already has everything the group gives: each built-in account, namespace or environment role the group carries must already be theirs, directly or through another group. Groups that carry a tenant-level built-in role or a custom role, and groups a policy names as approvers, stay with tenant admins. Through an API key, it can change only groups that carry no role.
 
 ### Account-level permissions
 
@@ -409,6 +409,7 @@ Every role change is recorded in the [Audit Log](./user-management.md#audit-log)
 | *"…" is scoped to specific integrations, but none are selected* | **Same for new Accounts** is unticked and no integration keeps a permission. Give one a permission, or tick it again. |
 | *…'s scope includes integration …, which is no longer in this tenant* | An integration in the list was deleted. Open the type's row, find the integration shown by its ID, give it the same boxes as the row (or none, if **Same for new Accounts** is unticked), and save again. |
 | *Only people in this organization can be given a role* | Someone picked isn't in your organization. The same applies to groups. |
+| *Changing the members of this group requires a tenant admin: it gives access you don't hold, or approves policy changes* | You have **User Groups: Write**, but the group gives a role you don't already have outside it, carries a tenant-level or custom role, or is named as approvers in a policy. A tenant admin changes its members. Through an API key, only groups that carry no role can be changed. |
 | *A task agent's permissions change only by updating the task agent* | A task agent's account was picked. Remove it. |
 | *A task agent's role can only be changed by updating or removing the task agent* | The role belongs to a task agent. |
 | *Policies are off for this organisation…* | Turn on **Policies**, or remove the role's policies and the **Everyone** / **All task agents** choice. |
