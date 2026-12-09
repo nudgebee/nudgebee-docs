@@ -71,7 +71,7 @@ CubeAPM reads each setting from `config.properties`, or from an environment vari
 
 | Field | What to enter |
 |---|---|
-| **Connection Mode** | **Direct** (the default): NudgeBee calls CubeAPM itself. **Proxy Agent**: calls go through the Proxy Agent in your network, for a CubeAPM NudgeBee can't reach. Credentials are stored encrypted and sent to the Proxy Agent over TLS |
+| **Connection Mode** | **Direct** (the default): NudgeBee calls CubeAPM itself. **Proxy Agent**: calls go through the Proxy Agent in your network. Use it when NudgeBee can't reach CubeAPM directly. Credentials are stored encrypted and sent to the Proxy Agent over TLS |
 | **Cubeapm URL** \* | The query address from Step 1, for example `http://cubeapm.observability.svc:3140`. An `http://` address without a port uses `3140`. An `https://` address is used as entered. Enter the host and port only: an address with a path is rejected |
 | **Cubeapm Token** | The bearer token for the query port, if it needs one. Leave it empty when the port is open. Stored encrypted |
 | **Cubeapm Admin URL** | The admin address, for example `http://cubeapm.observability.svc:3199`. Leave it empty to derive it from **Cubeapm URL** by changing port `3140` to `3199`. That works when **Cubeapm URL** is on port `3140`, or is an `http://` address with no port. For any other port, or an `https://` address without a port, enter the admin address yourself. The same rules apply as for **Cubeapm URL**: `http://` without a port uses `3199`, and a path is rejected |
@@ -82,8 +82,8 @@ CubeAPM reads each setting from `config.properties`, or from an environment vari
 | **Environments** | Optional. Groups this integration with the accounts and tools of the same environment |
 | **Default Log Provider**, **Default Traces Provider**, **Default Metrics Provider** | Tick these to make CubeAPM the source investigations read when an account has more than one |
 
-:::note The form's hint for Cubeapm Env is out of date
-The hint under **Cubeapm Env** says an empty value searches `UNSET` and that traces need an environment. That is no longer true: an empty value applies no environment filter, to logs or to traces.
+:::note Older releases show an out-of-date hint for Cubeapm Env
+In older NudgeBee releases, the hint under **Cubeapm Env** says an empty value searches `UNSET` and that traces need an environment. That is no longer true: an empty value applies no environment filter, to logs or to traces.
 :::
 
 ---
