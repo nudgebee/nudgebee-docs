@@ -41,6 +41,7 @@ NudgeBee reads telemetry from the platforms below. Connect any combination — f
 | ScienceLogic SL1 | Metrics | [ScienceLogic SL1](./sciencelogic.md) |
 | Site24x7 | Metrics, logs | [Site24x7](./site24x7.md) |
 | Azure Application Insights | Traces | [Azure App Insights](./azure_app_insights.md) |
+| Azure Monitor (AKS pod logs) | Logs | [Azure Monitor Logs for AKS](./azure_monitor_aks_logs.md) — connected from the cluster's Logs tab, no separate integration |
 | Loggly | Logs | [Loggly](./loggly.md) |
 | Observe | Logs | [Observe](./observe.md) |
 | Splunk Enterprise / Splunk Cloud Platform | Metrics, logs, traces | [Splunk Enterprise](./splunk_enterprise.md) |
