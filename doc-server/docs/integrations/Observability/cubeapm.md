@@ -3,99 +3,133 @@ sidebar_position: 11
 ---
 # CubeAPM
 
-NudgeBee integrates with **CubeAPM** to query **logs**, **metrics**, and **traces** from your CubeAPM deployment. It reads them through the APIs CubeAPM exposes on its query port:
+NudgeBee connects to **CubeAPM** to read its **logs**, **metrics** and **traces**. It uses the APIs CubeAPM serves on its query port:
 
 - **Logs**: LogsQL
 - **Metrics**: PromQL, through the Prometheus-compatible HTTP API
 - **Traces**: LogsQL trace search, plus a Jaeger-compatible API for the span waterfall
 
-CubeAPM's **admin** port serves alert-rule management. NudgeBee uses it to manage alert rules in CubeAPM.
+If CubeAPM's **admin** port is open to NudgeBee, NudgeBee can also create and manage alert rules in CubeAPM.
+
+This page sets up the data connection. To receive **CubeAPM alerts** as NudgeBee events, also set up the [CubeAPM Webhook](../Webhooks/cubeapm_webhook.md).
 
 ---
 
-## Prerequisites
+## Before you start
 
-Before configuring the integration, ensure you have:
-
-- A **CubeAPM** deployment whose **query port** (`3140` by default) is reachable from NudgeBee
-- The **query API token**, if your CubeAPM requires one. In-cluster deployments usually leave the query port unauthenticated.
-- *(Optional, for alert rules)* The **admin port** (`3199` by default) reachable from NudgeBee, and the admin token if CubeAPM's `http-token-admin` setting is configured
-- *(Optional)* The CubeAPM **environment** (`env`) tag your collectors write, if you want to restrict NudgeBee to one environment
+- You need the **Admin** role in NudgeBee to add an integration.
+- You need access to CubeAPM's configuration (its `config.properties` file, the `CUBE_*` environment variables, or its Helm values). CubeAPM has no screen for tokens or ports, so everything in Step 1 comes from its configuration.
+- NudgeBee must be able to reach CubeAPM's **query port**, `3140` by default. If it can't, because CubeAPM is in a private network, use **Proxy Agent** in Step 2. The Proxy Agent must already be installed and connected for each account you select.
 
 :::caution Use the query port, not the web UI
-CubeAPM's web UI and its query API listen on different ports. Point NudgeBee at the query port. The web UI answers API calls with `401 Unauthorized`, so a UI URL looks like a token problem even when no token is needed.
+CubeAPM's web UI (port `3125`) and its query API (port `3140`) are different ports. Point NudgeBee at the query port. The web UI answers API calls with `401 Unauthorized`, so a UI address looks like a token problem even when no token is needed.
 :::
 
 ---
 
-## Step 1: Configure the Integration in NudgeBee
+## Step 1: Find CubeAPM's addresses and tokens
 
-Navigate to **Admin** > **Integrations** > **Observability** and select **CubeAPM**. Click **Add Cubeapm Account** to open the configuration form.
+CubeAPM listens on these ports. The setting names are from CubeAPM's configuration reference:
 
-![The CubeAPM tile in the Observability tab of the integrations catalog](../../../static/img/integrations/obs-cubeapm-card.png)
+| Port | Setting | What NudgeBee uses it for |
+|---|---|---|
+| `3140` | `http-port-private` | **Queries**: logs, metrics and traces. This is the **Cubeapm URL** |
+| `3199` | `http-port-admin` | **Alert rules**. This is the **Cubeapm Admin URL**. Optional |
+| `3125` | `http-port` | The web UI. Not used by NudgeBee |
 
-![The CubeAPM configuration form](../../../static/img/integrations/obs-cubeapm.png)
+1. **Find the query address.** For CubeAPM in Kubernetes, list the service's ports:
 
-### Configuration Fields
+   ```bash
+   kubectl get svc -n <cubeapm-namespace> cubeapm
+   ```
 
-The form labels these fields with "Cubeapm" in the name, for example **Cubeapm URL**.
+   Use the port named `http-private`. From inside the same cluster the address looks like `http://cubeapm.<cubeapm-namespace>.svc.cluster.local:3140`.
 
-* **Integration Config Name**
-    * A descriptive label for this integration, for example `Production CubeAPM`.
+2. **Check whether the query port needs a token.** In-cluster deployments usually leave it open. If yours sits behind a proxy that requires a bearer token, note that token for **Cubeapm Token**.
 
-* **Account ID**
-    * The NudgeBee account or accounts whose workloads this CubeAPM holds data for.
+3. *(Optional, for alert rules)* **Check the admin server.** CubeAPM turns its admin server off unless `http-host-admin` is set (`CUBE_HTTP_HOST_ADMIN` as an environment variable). Set it to `0.0.0.0` so NudgeBee can reach port `3199`.
 
-* **Cubeapm URL \*** *(Required)*
-    * The base URL of the CubeAPM **query** API. For example: `http://cubeapm.observability.svc:3140`.
-    * An `http://` URL without a port uses `3140`. An `https://` URL is used as entered, because it is assumed to sit behind a TLS proxy.
-    * Enter the host and port only. A URL with a path after the host is rejected.
+4. *(Optional, for alert rules)* **Find the admin token.** If `http-token-admin` (`CUBE_HTTP_TOKEN_ADMIN`) is set, every call to the admin port must carry it as a bearer token. Note its value for **Cubeapm Admin Token**.
 
-* **Cubeapm Token**
-    * The bearer token for the query API, sent as `Authorization: Bearer <token>`. It is stored encrypted.
-    * Leave it empty when the query port is unauthenticated.
+5. *(Optional)* **Find the environment name.** If your collectors tag telemetry with an `env` and you want NudgeBee to read only one environment, note its name for **Cubeapm Env**.
 
-* **Cubeapm Admin URL**
-    * The base URL of the CubeAPM **admin** API, used to create and manage alert rules. For example: `http://cubeapm.observability.svc:3199`.
-    * Leave it empty to derive it from the query URL by swapping port `3140` for `3199`. That works only when the query URL is on port `3140`. On any other port, enter the admin URL explicitly.
+:::info Setting names as environment variables
+CubeAPM reads each setting from `config.properties`, or from an environment variable: add the `CUBE_` prefix and turn dashes and dots into underscores. For example, `http-token-admin` becomes `CUBE_HTTP_TOKEN_ADMIN`.
+:::
 
-* **Cubeapm Admin Token**
-    * The bearer token for the admin API. It must match CubeAPM's `http-token-admin` setting.
-    * It is required only when that setting is configured.
+---
 
-* **Cubeapm Env**
-    * The CubeAPM environment tag (`env`) to query.
-    * **Leave it empty to search every environment.** Set it to restrict logs and traces to one environment, for example `production`.
-    * Metrics ignore this setting. To narrow a metrics query, filter on the `env` label in the query itself.
-    * The hint under this field in the form still says that an empty value searches `UNSET`. That is out of date: an empty value applies no environment filter.
+## Step 2: Add the integration in NudgeBee
 
-* **Default Log Provider**
-    * Makes CubeAPM the default log source for the linked accounts.
+1. Go to **Admin** > **Integrations** > **Observability** and select **CubeAPM**.
 
-* **Default Traces Provider**
-    * Makes CubeAPM the default trace source.
+   ![The CubeAPM tile in the Observability tab of the integrations catalog](../../../static/img/integrations/obs-cubeapm-card.png)
 
-* **Default Metrics Provider**
-    * Makes CubeAPM the default metrics source.
+2. Click **Add Cubeapm Account** and fill in the form.
 
-### Test and Save
+   ![The Add Cubeapm Account form](../../../static/img/integrations/obs-cubeapm.png)
 
-1. Click **Test Connection**. NudgeBee first runs a trivial PromQL query (`1`) against `/api/metrics/api/v1/query`. It then checks that the trace search API at `/api/traces/select/logsql/query` exists. On success you see **Cubeapm connection successful**.
-2. *(Optional)* Expand **Advanced Settings** to set **Default Log Filters**, **Default Trace Filters**, **Log Label Mapping**, and **Trace Label Mapping**. See [Advanced Settings](./advanced-settings.md) for what each one does. These cards unlock after a successful test.
+| Field | What to enter |
+|---|---|
+| **Connection Mode** | **Direct** (the default): NudgeBee calls CubeAPM itself. **Proxy Agent**: calls go through the Proxy Agent in your network. Use it when NudgeBee can't reach CubeAPM directly. Credentials are stored encrypted and sent to the Proxy Agent over TLS |
+| **Cubeapm URL** \* | The query address from Step 1, for example `http://cubeapm.observability.svc:3140`. An `http://` address without a port uses `3140`. An `https://` address is used as entered. Enter the host and port only: an address with a path is rejected |
+| **Cubeapm Token** | The bearer token for the query port, if it needs one. Leave it empty when the port is open. Stored encrypted |
+| **Cubeapm Admin URL** | The admin address, for example `http://cubeapm.observability.svc:3199`. Leave it empty to derive it from **Cubeapm URL** by changing port `3140` to `3199`. That works when **Cubeapm URL** is on port `3140`, or is an `http://` address with no port. For any other port, or an `https://` address without a port, enter the admin address yourself. The same rules apply as for **Cubeapm URL**: `http://` without a port uses `3199`, and a path is rejected |
+| **Cubeapm Admin Token** | The value of `http-token-admin`, if it is set. Stored encrypted |
+| **Cubeapm Env** | The environment to read. **Leave it empty to read every environment.** When set, logs and traces are filtered to that `env`. Metrics are never filtered by it: filter on the `env` label in the query instead |
+| **Integration Config Name** \* | A name you will recognize, for example `cubeapm-prod`. It can't be changed after saving |
+| **Accounts** \* | The NudgeBee accounts whose workloads this CubeAPM holds data for |
+| **Environments** | Optional. Groups this integration with the accounts and tools of the same environment |
+| **Default Log Provider**, **Default Traces Provider**, **Default Metrics Provider** | Tick these to make CubeAPM the source investigations read when an account has more than one |
+
+:::note Older releases show an out-of-date hint for Cubeapm Env
+In older NudgeBee releases, the hint under **Cubeapm Env** says an empty value searches `UNSET` and that traces need an environment. That is no longer true: an empty value applies no environment filter, to logs or to traces.
+:::
+
+---
+
+## Step 3: Test and save
+
+1. Click **Test Connection**. In **Direct** mode, NudgeBee:
+    - runs the PromQL query `1` against `/api/metrics/api/v1/query`;
+    - checks that the trace search API, `/api/traces/select/logsql/query`, exists;
+    - checks the admin API, if it has an admin address, by listing alert rules. A problem there doesn't fail the test. It shows as a note after **Cubeapm connection successful** (see the second table below).
+
+   With **Proxy Agent**, the Proxy Agent checks that it can read `/api/metrics/api/v1/labels`. Trace search and the admin API are not checked.
+2. *(Optional)* Expand **Advanced Settings** to set **Default Log Filters**, **Default Trace Filters**, **Log Label Mapping** and **Trace Label Mapping**. See [Advanced Settings](./advanced-settings.md). These cards unlock after a successful test.
 3. Click **Save**. It stays disabled until a test succeeds.
 
-Test Connection checks the query URL and token only. It does not contact the admin API, so a wrong admin URL or admin token shows up only when NudgeBee manages an alert rule.
+If the test fails, the message tells you what to fix. With **Proxy Agent** the messages differ:
 
-If the test fails, the message tells you what to fix:
+- A failure starts with `connection test failed:` followed by the agent's error.
+- `failed to build datasource config: proxy agent for account …` means the selected account has no connected Proxy Agent. Install one first.
+- The address format checks (the last three rows below) run when you click **Save** instead of on **Test Connection**.
 
 | Message starts with | Cause | Fix |
 |---|---|---|
-| `failed to connect to CubeAPM at …` | Nothing is listening, or the port is not the query port | Check the host, and use port `3140` |
-| `CubeAPM rejected the request at … (HTTP 401)` | The token is wrong, **or** the URL points at the web UI | Use the query port. If it already does, check **Cubeapm Token** |
-| `insufficient permissions for CubeAPM (HTTP 403)` | The token lacks access | Use a token that can query |
-| `CubeAPM /api/metrics/api/v1/query not found …` | The URL is not the query port | Point **Cubeapm URL** at port `3140` |
-| `CubeAPM at … does not serve the trace query API …` | This CubeAPM version has no LogsQL trace search | Upgrade CubeAPM. Logs and metrics still work, but traces cannot be shown |
-| `cubeapm_url must be the base URL only …` | The URL includes a path | Remove everything after the host and port |
+| `failed to connect to CubeAPM at …` | Nothing answers, or the port is not the query port | Check the host, and use port `3140` |
+| `CubeAPM rejected the request at … (HTTP 401)` | The token is wrong, **or** the address is the web UI | Use the query port. If it already is, check **Cubeapm Token** |
+| `insufficient permissions for CubeAPM (HTTP 403)` | The token can't query | Use a token that can |
+| `CubeAPM /api/metrics/api/v1/query not found …` | The address is not the query port | Point **Cubeapm URL** at port `3140` |
+| `CubeAPM at … could not be reached (HTTP 404) — response did not come from CubeAPM …` | Something else, such as an ingress or web server, answered | Use CubeAPM's own address |
+| `CubeAPM at … does not serve the trace query API …` | This CubeAPM version has no LogsQL trace search | Upgrade CubeAPM. Logs and metrics would work, but traces can't be shown |
+| `cubeapm_url must be the base URL only …` | The address has a path | Use the address the message suggests |
+| `CubeAPM API returned unexpected status: HTTP <n>` | Something in front of CubeAPM, such as a proxy, answered with an error | Check that CubeAPM is running, and what sits in front of it |
+| `cubeapm_url must start with http:// or https://` | The scheme is missing | Add `http://` or `https://` |
+| `cubeapm_url is not a valid URL: …` | The address can't be parsed | Check it for typos and spaces |
+
+The same address checks apply to **Cubeapm Admin URL**, with `cubeapm_admin_url` in the message.
+
+Notes about alert rules, shown after a successful test:
+
+| Note starts with | Meaning | Fix |
+|---|---|---|
+| `Alert-rule management not verified: the admin URL could not be derived …` | **Cubeapm URL** is not on port `3140`, or is an `https://` address without a port | Set **Cubeapm Admin URL** |
+| `Alert-rule management not verified: the admin API at … could not be reached` | Port `3199` is closed to NudgeBee | Expected if you don't need alert rules. Otherwise open the port |
+| `Queries work, but alert-rule management is unauthorised …` | The admin token is missing or wrong | Set **Cubeapm Admin Token** to the value of `http-token-admin` |
+| `Alert-rule management is unavailable: no admin API at …` | The admin server is off | Set `http-host-admin` in CubeAPM (Step 1) |
+| `Queries work, but the CubeAPM admin API refused the request (HTTP 403) …` | The admin token can't manage rules | Check `http-token-admin` and what sits in front of port `3199` |
+| `Alert-rule management is not usable: the CubeAPM admin API at … answered HTTP <n> …` | The admin port answered with an error | Check that the admin server is healthy |
 
 ---
 
@@ -152,18 +186,18 @@ NudgeBee's Kubernetes charts, utilization, and rightsizing read the standard cAd
 
 ### Traces
 
-NudgeBee searches span records (`event.domain="span"`). When **Cubeapm Env** is set, it also filters on that environment.
+NudgeBee searches span records (`event.domain="span"`). When **Cubeapm Env** is set, it also filters on that environment. A Code-mode query is sent exactly as written: neither `event.domain="span"` nor **Cubeapm Env** is added.
 
 | NudgeBee Filter | CubeAPM Field |
 |-----------------|--------------|
 | Service / workload | `service` |
 | Namespace | `k8s.namespace.name` or `service.namespace` (resource attributes) |
-| Destination | `peer.service`, `server.address`, `net.peer.name` |
+| Destination | `peer.service`, `server.address`, `net.peer.name`, `net.sock.peer.addr`, `http.host` |
 | Span name | `span_name` |
 | Span kind | `span_kind` |
 | Status | `status_code` (a `STATUS_CODE_ERROR` filter matches CubeAPM's `ERROR`) |
 | HTTP status | `http.response.status_code`, `http.status_code`, `rpc.grpc.status_code` |
-| Resource | `http.route`, `http.target`, `url.path`, `url.full`, `db.statement` |
+| Resource | `http.route`, `http.target`, `url.path`, `url.full`, `http.url`, `db.statement` |
 
 Three limits apply to traces:
 
@@ -173,12 +207,12 @@ Three limits apply to traces:
 
 ---
 
-## Verify the Integration
+## Verify the integration
 
-1. Click **Test Connection** on the saved integration, from its row menu. Confirm it succeeds.
-2. Open a **Kubernetes workload** in NudgeBee and go to the **Logs** tab. Confirm that its logs from CubeAPM appear.
+1. Run **Test Connection** again from the saved integration's row menu and confirm it succeeds.
+2. Open a **Kubernetes workload** in NudgeBee and go to the **Logs** tab. Its logs from CubeAPM should appear.
 3. Open the **Traces** tab and confirm that spans appear.
-4. Open the **Metrics** tab and run a PromQL query, for example `sum(rate(container_cpu_usage_seconds_total[5m])) by (namespace)`. If it returns nothing, your CubeAPM is not ingesting Kubernetes metrics. See the note under [Metrics](#metrics).
+4. Open the **Metrics** tab and run a PromQL query, for example `sum(rate(container_cpu_usage_seconds_total[5m])) by (namespace)`. If it returns nothing, your CubeAPM isn't ingesting Kubernetes metrics. See the note under [Metrics](#metrics).
 
 ---
 
@@ -186,28 +220,30 @@ Three limits apply to traces:
 
 | Symptom | Likely Cause | Fix |
 |---------|-------------|-----|
-| Test fails with HTTP 401, but no token is configured on CubeAPM | **Cubeapm URL** points at the web UI | Change the port to the query port, `3140` |
-| Traces are empty, but logs work | **Cubeapm Env** names an environment your spans do not carry | Clear **Cubeapm Env**, or set it to the `env` your collectors write |
-| Logs from other environments appear | **Cubeapm Env** is empty, so every environment is searched | Set **Cubeapm Env** to the environment you want |
-| Kubernetes CPU and memory charts are empty | CubeAPM holds no cAdvisor or kube-state-metrics data | Scrape those into CubeAPM, or connect another metrics provider |
-| `CubeAPM alert-rule management needs the admin API …` | **Cubeapm Admin URL** is empty, and the query URL is not on port `3140` | Set **Cubeapm Admin URL** explicitly |
-| `CubeAPM admin API rejected the credentials (HTTP 401)` | **Cubeapm Admin Token** does not match `http-token-admin` | Set the admin token to match |
-| `CubeAPM admin API not found at …` | The admin server is disabled on this deployment | Enable CubeAPM's admin server (`http-host-admin`), or correct the admin URL |
-| `only one 'cubeapm' integration per account is supported` | The account already has a CubeAPM integration | Edit the existing one, or remove it first |
+| Test fails with HTTP 401, but CubeAPM has no query token | **Cubeapm URL** points at the web UI | Change the port to the query port, `3140` |
+| Traces are empty, but logs work | **Cubeapm Env** names an environment your spans don't carry | Clear **Cubeapm Env**, or set it to the `env` your collectors write |
+| Logs from other environments appear | **Cubeapm Env** is empty, so every environment is read | Set **Cubeapm Env** to the environment you want |
+| Kubernetes CPU and memory charts are empty | CubeAPM holds no cAdvisor or kube-state-metrics data | Send those metrics to CubeAPM, or connect another metrics provider |
+| `CubeAPM alert-rule management needs the admin API …` | **Cubeapm Admin URL** is empty and the query address is not on port `3140` | Set **Cubeapm Admin URL** |
+| `CubeAPM admin API rejected the credentials (HTTP 401)` | **Cubeapm Admin Token** doesn't match `http-token-admin` | Set the admin token to match |
+| `CubeAPM admin API not found at …` | The admin server is off | Set `http-host-admin` in CubeAPM, or correct the admin address |
+| `cubeapm alert rules are not available through the proxy agent yet` | The integration uses **Proxy Agent** | Manage those alert rules in CubeAPM, or use **Direct** |
+| `… only one 'cubeapm' integration per account is supported …` | The account already has a CubeAPM integration | Edit the existing one, or remove it first |
 
 ---
 
 ## Notes
 
-- **One per account.** Each NudgeBee account can link one CubeAPM integration.
-- **No cluster filter.** NudgeBee does not filter CubeAPM logs, metrics, or traces by cluster. If one CubeAPM holds data from several clusters, workloads with the same namespace and name in different clusters are mixed together.
-- To receive **CubeAPM alerts as NudgeBee events**, set up the [CubeAPM Webhook](../Webhooks/cubeapm_webhook.md).
+- **One per account.** Each NudgeBee account can have one **enabled** CubeAPM integration, in either connection mode. To replace it, disable or delete the old one first.
+- **No cluster filter.** NudgeBee doesn't filter CubeAPM logs, metrics or traces by cluster. If one CubeAPM holds data from several clusters, workloads with the same namespace and name in different clusters are mixed together.
+- **Alert rules and Proxy Agent.** Alert rules can't be managed through a Proxy Agent yet.
 
 ---
 
 ## Helpful Links
 
-- [CubeAPM documentation](https://docs.cubeapm.com/)
+- [CubeAPM: Configure CubeAPM](https://docs.cubeapm.com/configure) (ports and settings)
 - [LogsQL reference](https://docs.victoriametrics.com/victorialogs/logsql/)
 - [CubeAPM Webhook](../Webhooks/cubeapm_webhook.md)
+- [Advanced Settings](./advanced-settings.md)
 - [Observability integrations overview](./index.md)
