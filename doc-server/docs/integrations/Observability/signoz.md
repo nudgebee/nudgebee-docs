@@ -3,116 +3,163 @@ sidebar_position: 14
 ---
 # SigNoz
 
-NudgeBee reads **logs** and **metrics** from [SigNoz](https://signoz.io/) — SigNoz Cloud or your own self-hosted instance — and creates and syncs **alert rules** in it, by connecting to its API, either directly from NudgeBee or through a [Proxy Agent (Forager)](../../installation/proxy-agent/index.md) in your network. No Kubernetes agent is involved, so this works for a SigNoz that runs outside your Kubernetes clusters.
+NudgeBee connects to [SigNoz](https://signoz.io/) to read the **logs** and **metrics** it already holds, and to create and sync **alert rules** in it. It works with SigNoz Cloud and with your own self-hosted SigNoz, either directly or through a [Proxy Agent](../../installation/proxy-agent/index.md) running in your network. No Kubernetes agent is needed, so this also works for a SigNoz that runs outside your clusters.
 
-Both SigNoz generations are supported. NudgeBee detects which login API your instance exposes, so current releases and older self-hosted ones (the v0.51 era) both connect with the same settings.
+To connect, you need two things from SigNoz: its **URL**, and a way to sign in. You can sign in with an **API key** (recommended) or a user's **email and password**. This page shows where to find each one, then how to enter them in NudgeBee.
+
+Both SigNoz generations are supported. NudgeBee detects which login API your instance exposes, so current releases and older self-hosted ones (the v0.51 era) connect with the same settings.
 
 :::note What this integration covers
 Logs, metrics and alert rules. SigNoz alert notifications come in through the separate [SigNoz Webhook](../Webhooks/signoz_webhook.md). Traces are not read from SigNoz yet. See [Limitations](#limitations).
 :::
 
 :::tip Agent-based SigNoz is a separate path
-If your SigNoz is in the same cluster as the NudgeBee Kubernetes Agent, you can connect it through the agent instead. See [Connect SigNoz via the agent](../../installation/agent/connect/logging/signoz.md). Use that page's Helm settings, not this one's form.
+If your SigNoz is in the same cluster as the NudgeBee Kubernetes Agent, you can connect it through the agent instead. See [Connect SigNoz via the agent](../../installation/agent/connect/logging/signoz.md). Use that page's Helm settings, not this page's form.
 :::
 
 ---
 
-## Prerequisites
+## Before you start
 
-Before configuring the integration, ensure you have:
+- A SigNoz user with the **Admin** role, to create a service account and its key. On older releases, any user can create an access token for themselves.
+- The address of your SigNoz:
+  - **SigNoz Cloud:** `https://<tenant>.signoz.cloud`
+  - **Self-hosted:** the address you open SigNoz on, for example `https://signoz.example.com`. From inside the same cluster, you can use the Service address instead, for example `http://signoz.signoz.svc.cluster.local:8080`.
+- If NudgeBee cannot reach your self-hosted SigNoz, a [Proxy Agent](../../installation/proxy-agent/index.md) running in a network that can.
+- About five minutes.
 
-- A **SigNoz** instance — a cloud tenant (`https://<tenant>.signoz.cloud`) or your own deployment
-- **One** of these credentials:
-  - a SigNoz **user email and password**, or
-  - a SigNoz **API key** (required if your organization is SSO-only)
-- For a self-hosted instance NudgeBee can't reach, a [Proxy Agent (Forager)](../../installation/proxy-agent/index.md) running in a network that can reach it
+:::tip Use an API key for production
+A password login belongs to a person. If that user leaves or their password changes, NudgeBee loses access. An API key on a service account doesn't depend on anyone's login, and it is the only option if your organization is SSO-only.
+:::
 
 ---
 
-## Step 1: Configure the Integration in NudgeBee
+## Step 1: Create a service account in SigNoz
 
-Navigate to **Admin** > **Integrations** > **Observability** and select **SigNoz**. Click **Add Signoz Account** to open the configuration form.
+Skip to [Step 3](#step-3-add-the-integration-in-nudgebee) if you will sign in with an email and password.
+
+1. In SigNoz, open **Settings** (the gear icon at the bottom of the left-hand bar).
+2. Under **Identity & Access**, click **Service Accounts**.
+3. Click **New Service Account**.
+
+![The SigNoz Service Accounts page, with New Service Account at the top right](../../../static/img/integrations/signoz-service-accounts.png)
+
+4. Enter a name that says who uses it, for example `nudgebee`, and click **Create Service Account**.
+
+![The New Service Account dialog in SigNoz](../../../static/img/integrations/signoz-new-service-account.png)
+
+5. In the **Service Account Details** panel that opens, choose a role under **Roles**:
+    - **signoz-viewer** is enough to read logs and metrics.
+    - **signoz-editor** is needed if NudgeBee should also create and manage alert rules (see [Alert rules](#alert-rules)).
+6. Click **Save Changes**.
+
+![The Service Account Details panel with the signoz-viewer role selected](../../../static/img/integrations/signoz-service-account-role.png)
+
+:::info Older SigNoz releases
+Releases without a **Service Accounts** page use personal access tokens instead. Open **Settings** > **Access Tokens**, create a token, and use it as the API key in Step 3. The token has the role of the user who created it.
+:::
+
+---
+
+## Step 2: Create an API key
+
+1. In the same **Service Account Details** panel, open the **Keys** tab and click **Add Key**.
+2. Enter a name, for example `nudgebee`. Leave **Expiration** on **No Expiration**, or set a date and plan to rotate the key before it.
+3. Click **Create Key**.
+
+![The Add a New Key dialog in SigNoz](../../../static/img/integrations/signoz-add-key.png)
+
+4. Copy the key. You will paste it into the **Signoz API Key** field in NudgeBee.
+
+![The Key Created Successfully dialog, with the key value hidden](../../../static/img/integrations/signoz-key-created.png)
+
+:::caution Copy the key right away
+SigNoz shows the key only once. If you lose it, delete it and add a new one.
+:::
+
+---
+
+## Step 3: Add the integration in NudgeBee
+
+1. In NudgeBee, go to **Admin** > **Integrations** > **Observability** and select **SigNoz**.
 
 ![The SigNoz tile in the Observability tab of the integrations catalog](../../../static/img/integrations/obs-signoz-card.png)
 
-![The Add Signoz Account configuration form](../../../static/img/integrations/obs-signoz.png)
+2. Click **Add Signoz Account**.
+3. Fill in the form. The fields are described below.
 
-### Configuration Fields
+With an API key, the form looks like this:
 
-* **Integration Config Name**
-    * A descriptive label for this integration, for example `Production SigNoz`.
+![The Add Signoz Account form with Signoz Auth Type set to API Key](../../../static/img/integrations/obs-signoz-api-key.png)
 
-* **Account ID**
-    * The NudgeBee account or accounts whose workloads this SigNoz holds logs for.
+With a password, **Signoz API Key** is replaced by **Signoz Username** and **Signoz Password**:
 
-* **Connection Mode**
-    * `direct` — NudgeBee calls SigNoz itself. This is the default, and the only choice for SigNoz Cloud.
-    * `vm_agent` — calls go through a Forager running in your network, for a self-hosted SigNoz NudgeBee cannot reach.
+![The Add Signoz Account form with Signoz Auth Type set to Password](../../../static/img/integrations/obs-signoz.png)
 
-* **Signoz Mode \*** *(Required)*
-    * `self_hosted` — your own SigNoz instance. This is the default, and the login API is detected automatically, so old and current releases both work.
-    * `cloud` — a `*.signoz.cloud` tenant.
+### Fields
 
-* **Signoz URL \*** *(Required)*
-    * The base URL of your SigNoz instance, for example `https://signoz.example.com` or `https://<tenant>.signoz.cloud`.
-    * For an in-cluster deployment, use the internal Service address. The Service name depends on the chart version:
-        * Current charts expose a single Service named after the Helm release, for example `http://signoz.signoz.svc.cluster.local:8080`.
-        * Older charts expose `<release>-query-service` on port `8080` and `<release>-frontend` on port `3301`. Either address works.
-    * Paste the URL you have open in the browser if that is easier. Any path is stripped, so `https://tenant.signoz.cloud/settings/my-settings` is stored as `https://tenant.signoz.cloud`.
+| Field | What to enter |
+|---|---|
+| **Connection Mode** | **Direct** (the default): NudgeBee calls SigNoz itself. **Proxy Agent**: calls go through a Proxy Agent in your network, for a self-hosted SigNoz NudgeBee cannot reach. SigNoz Cloud must use **Direct**. |
+| **Signoz Mode** \* | **Self Hosted** (the default) for your own SigNoz, or **Cloud** for a `*.signoz.cloud` tenant. |
+| **Signoz URL** \* | The base address only, for example `https://signoz.example.com` or `https://<tenant>.signoz.cloud`. See the rules below. |
+| **Signoz Auth Type** | **API Key** or **Password** (the default). The form shows only the fields the type needs. |
+| **Signoz API Key** \* | The key from Step 2. Shown for **API Key**. Stored encrypted. |
+| **Signoz Username** \* | The email address of a SigNoz user that can read logs. Shown for **Password**. |
+| **Signoz Password** \* | That user's password. Shown for **Password**. Stored encrypted. |
+| **Integration Config Name** \* | A name you will recognize, for example `Production SigNoz`. It can't be changed after saving. |
+| **Accounts** \* | The NudgeBee accounts whose workloads this SigNoz holds data for. |
+| **Environments** | Optional. Groups this integration with the accounts and tools of the same environment. |
+| **Default Log Provider** | Tick it so the accounts' Logs pages and nubi read logs from SigNoz. |
+| **Default Metrics Provider** | Tick it so the accounts' metrics pages, workload charts and nubi read metrics from SigNoz, and so alert rules created for the accounts go to SigNoz. SigNoz serves metrics **only** when this is ticked. |
 
-* **Signoz Auth Type \*** *(Required)*
-    * `password` — authenticate as a SigNoz user. This is the default.
-    * `api_key` — authenticate with a SigNoz API key.
-    * The form shows only the fields the selected type needs.
+**Rules for Signoz URL:**
 
-* **Signoz Username** *(Required for `password`)*
-    * The email address of a SigNoz user that can read logs.
-
-* **Signoz Password** *(Required for `password`)*
-    * That user's password. It is stored encrypted.
-
-* **Signoz Api Key** *(Required for `api_key`)*
-    * A SigNoz API key, sent as the `SIGNOZ-API-KEY` header. It is stored encrypted.
-    * **Current SigNoz and SigNoz Cloud:** **Settings → Service Accounts**, then add a key. The **Viewer** role is enough to read logs and metrics; creating alert rules from NudgeBee needs **Editor**.
-    * **Older self-hosted releases:** **Settings → Access Tokens**.
-
-* **Make Signoz default Log Provider**
-    * Turn this on so the account's Logs pages and Nubi read from SigNoz.
-
-* **Make Signoz default Metrics Provider**
-    * Turn this on so the account's metrics pages, workload charts and Nubi read metrics from SigNoz, and so alert rules created for the account go to SigNoz.
-    * SigNoz serves metrics **only** when this is on. A SigNoz connected for logs is never picked for metrics on its own, so turning on the integration does not move an account's existing metrics source.
+- Start it with `https://` or `http://`.
+- Enter the host, and the port if it has one, and nothing else. A path such as `/home`, a query string or a trailing `/` is rejected, and the message shows the address to use instead.
+- For an in-cluster SigNoz, current charts expose one Service named after the Helm release on port `8080`, for example `http://signoz.signoz.svc.cluster.local:8080`. Older charts expose `<release>-query-service` on `8080` and `<release>-frontend` on `3301`. Either works.
 
 ### Which authentication should I choose?
 
 | Situation | Use |
 |---|---|
-| Your SigNoz organization allows email/password login | Either. A password is quickest to set up |
+| Your SigNoz organization allows email and password login | Either. A password is quickest to set up |
 | Your organization is **SSO-only** | **API key.** A password login is refused |
-| You would rather not store a user password | **API key** |
-| Your SigNoz is older and has no Service Accounts page | API key from **Settings → Access Tokens**, or a password |
+| You would rather not store a person's password | **API key** |
+| Your SigNoz is older and has no **Service Accounts** page | An access token from **Settings** > **Access Tokens**, or a password |
 
 :::info How the password login works
-NudgeBee signs in to SigNoz and caches the resulting token in memory, refreshing it before it expires. It does not log in on every query. Current releases use SigNoz's session API, older ones its legacy login endpoint, and for `self_hosted` NudgeBee detects which one your instance has.
+NudgeBee signs in to SigNoz and caches the resulting token in memory, refreshing it before it expires. It does not log in on every query. Current releases use SigNoz's session API and older ones its legacy login endpoint. With **Self Hosted**, NudgeBee detects which one your SigNoz has.
 :::
 
-### Test and Save
+---
 
-1. Click **Test Connection**. With a password, NudgeBee performs a real sign-in, bypassing any cached token, so the test always proves the credentials. With an API key, it reads the log attribute list — the same call the Logs page makes first — so a key that cannot read logs fails the test rather than the first search.
-2. *(Optional)* Expand **Advanced Settings** to set **Default Log Filters** and **Log Label Mapping**. See [Advanced Settings](./advanced-settings.md) for what each one does.
+## Step 4: Test and save
+
+1. Click **Test Connection**.
+    - With an **API key**, NudgeBee reads SigNoz's list of log attributes, the same call the Logs page makes first. A key that can't read logs fails here rather than on your first search.
+    - With a **password**, NudgeBee performs a real sign-in, skipping any cached token, so the test always proves the credentials.
+    - With **Proxy Agent**, the test checks that the Proxy Agent can reach the SigNoz URL. It doesn't check the credentials. The first log search does.
+2. *(Optional)* Expand **Advanced Settings** to set **Default Log Filters** and **Log Label Mapping**. See [Advanced Settings](./advanced-settings.md).
 3. Click **Save**.
 
 If the test fails, the message tells you what to fix:
 
 | Message | Cause | Fix |
 |---|---|---|
+| `invalid SigNoz API key` | The key is wrong, revoked or expired | Add a new key in SigNoz (Step 2) |
+| `the SigNoz API key is valid but not allowed to read logs …` | The service account has no role, or one that is too narrow | Give it at least **signoz-viewer** (Step 1) |
 | `invalid SigNoz credentials for <email>` | Wrong email or password | Re-enter them. Check for trailing spaces |
 | `SigNoz at <url> has no user <email>` | No such user in that SigNoz | Use an existing SigNoz user's email |
-| `the SigNoz organization of <email> allows SSO login only …` | The organization disabled password login | Switch **Signoz Auth Type** to `api_key` |
-| `invalid SigNoz API key` | The key is wrong, revoked or expired | Issue a new key in SigNoz |
-| `the SigNoz API key is valid but not allowed to read logs …` | The key's role is too narrow | Give its service account at least the **Viewer** role |
+| `the SigNoz organization of <email> allows SSO login only …` | Password login is turned off for the organization | Switch **Signoz Auth Type** to **API Key** |
 | `SigNoz rejected the login request: <message>` | SigNoz refused the request itself | Read the quoted SigNoz message |
-| A connection or timeout error naming the URL | NudgeBee cannot reach that URL | Check the host, port and any firewall or network policy |
+| `signoz_url must be the base URL only …` or `signoz_url must not end with a trailing slash …` | The URL has a path or ends in `/` | Use the address the message suggests |
+| `URL did not answer like the SigNoz query API …` (API key), `SigNoz exposes neither /api/v2/sessions nor /api/v1/login at <url>` (password), or `… SigNoz Cloud must answer /api/v2/sessions/context …` (Cloud) | The URL points at something else, or a login page or proxy sits in front of SigNoz | Use SigNoz's own address |
+| `failed to connect to SigNoz at <url>: …` | NudgeBee can't reach that address | Check the host, port and any firewall. For a private SigNoz, use **Proxy Agent** |
+| `SigNoz is not reachable (HTTP 502/503/504) …` | SigNoz, or a proxy in front of it, is down | Check that SigNoz is running |
+| `a forager is for a SigNoz Nudgebee cannot reach; SigNoz Cloud is public …` | **Cloud** was combined with **Proxy Agent** | Set **Connection Mode** to **Direct** |
+
+With **Proxy Agent**, the URL messages and the Cloud message appear when you click **Save**, not on **Test Connection**.
 
 ---
 
@@ -125,12 +172,12 @@ Once SigNoz is the account's log provider, these read from it:
 - **Monitoring → Logs → Query Log**, in **Builder**, **Code** and **AI** modes
 - **Log Groups**, which cluster error-level records into patterns with counts
 - A workload's **Logs** tab
-- **Nubi**, for log questions
+- **nubi**, for log questions
 - Log evidence on events, through the SigNoz logs enricher
 
 **Filters.** The builder offers 18 operators: `=`, `!=`, `in`, `not in`, `LIKE`, `NOT LIKE`, `ILIKE`, `contains`, `icontains`, `not icontains`, `=~` (regex), `!~` (not regex), `exists`, `is null`, `>`, `>=`, `<` and `<=`.
 
-**OR and NOT** are supported. SigNoz's own query builder cannot express OR, so NudgeBee runs one query per branch in a single request and merges the results. A filter that would expand beyond 25 queries is refused with a message asking you to simplify it.
+**OR and NOT** are supported. SigNoz's own query builder can't express OR, so NudgeBee runs one query per branch in a single request and merges the results. A filter that would expand beyond 25 queries is refused with a message asking you to simplify it.
 
 **Log field mappings.** NudgeBee's field names map onto SigNoz's OpenTelemetry attribute names. Override them per account in **Log Label Mapping**.
 
@@ -159,7 +206,7 @@ Once SigNoz is the account's **default metrics provider**, these read from it:
 - The cluster **Summary** utilization (CPU and memory usage, totals, p50/p90 and peak)
 - A workload's CPU and memory columns and its **Utilization Trends** charts, against its requests and limits
 - Node CPU and memory against allocatable capacity
-- **Nubi**, for metric questions
+- **nubi**, for metric questions
 - Metric evidence on events that uses the same charts
 
 **Query language.** SigNoz runs PromQL. Metrics sent by SigNoz's OpenTelemetry collectors keep their dotted names, which PromQL writes in quoted form:
@@ -180,9 +227,10 @@ When SigNoz is the account's default metrics provider, an alert rule created in 
 
 - **PromQL rules.** Write the condition the Prometheus way, for example `max by ("k8s.pod.name") ({"k8s.container.restarts"}) > 5`. Every series the expression returns fires, as on Prometheus. A **duration** means the condition must hold for that whole window.
 - **Log rules** (SigNoz v0.118 and later) count the log lines that match a filter expression.
-- **Notifications go to NudgeBee.** Every rule NudgeBee creates is routed to the SigNoz channels that post to this account's [SigNoz Webhook](../Webhooks/signoz_webhook.md), so firing alerts come back as NudgeBee events. Set that webhook and channel up first; rule creation fails with a message naming the missing channel otherwise.
+- **Notifications go to NudgeBee.** Every rule NudgeBee creates notifies the SigNoz channels whose URL carries this account's [SigNoz Webhook](../Webhooks/signoz_webhook.md) token, so firing alerts come back as NudgeBee events. Set that webhook and channel up first. Otherwise rule creation fails with a message saying which one is missing.
 - **SigNoz versions.** NudgeBee reads your SigNoz release and writes the rule format it accepts: the current format from v0.118, the older one before.
-- **Credentials.** Rule management uses the same login as logs and metrics. An API key must belong to a service account with the **Editor** role.
+- **Credentials.** Rule management uses the same login as logs and metrics. An API key needs the **signoz-editor** role.
+- **Not through a Proxy Agent.** Alert rules can't be managed for a SigNoz connected with **Proxy Agent**.
 
 ---
 
@@ -191,7 +239,7 @@ When SigNoz is the account's default metrics provider, an alert rule created in 
 1. Click **Test Connection** on the saved integration, from its row menu. Confirm it succeeds.
 2. Go to **Monitoring** > **Logs** > **Query Log** and filter on `namespace`. Confirm records appear.
 3. Open the **Log Groups** tab. Confirm error groups appear with counts and a recent **Last Time**.
-4. Ask Nubi a log question, for example "show error logs from the last hour", and confirm the answer cites SigNoz records.
+4. Ask nubi a log question, for example "show error logs from the last hour", and confirm the answer cites SigNoz records.
 5. If SigNoz is the default metrics provider: open **Monitoring** > **Metrics** > **Query Metrics**, confirm the provider shows **SigNoz**, and run a query. Then open a workload's **Utilization Trends** and confirm CPU and memory charts render.
 
 ---
@@ -200,25 +248,27 @@ When SigNoz is the account's default metrics provider, an alert rule created in 
 
 | Symptom | Likely Cause | Fix |
 |---------|-------------|-----|
-| Test succeeds but no logs appear | The account's default log provider is still another integration | Turn on **Make Signoz default Log Provider**, or set the default on the Integrations grid |
+| Test succeeds but no logs appear | The account's default log provider is still another integration | Tick **Default Log Provider**, or set the default on the Integrations grid |
 | A filter on a NudgeBee field name returns nothing | Your pipeline names fields differently from the OpenTelemetry defaults | Map them in **Log Label Mapping**. See [Advanced Settings](./advanced-settings.md) |
 | `this filter needs N SigNoz queries …` | An OR filter expands past the limit of 25 queries | Simplify the OR conditions, or split the search |
-| `sorting by "<column>" is not supported with an OR filter` | A non-time sort cannot be applied across OR branches | Sort by time, or remove the OR |
+| `sorting by "<column>" is not supported with an OR filter` | A non-time sort can't be applied across OR branches | Sort by time, or remove the OR |
 | Logs from other clusters appear | One SigNoz holds several clusters | Add a **Default Log Filter** on `k8s.cluster.name`. See [Advanced Settings](./advanced-settings.md) |
-| Password login worked before and now fails | The organization switched to SSO-only | Switch **Signoz Auth Type** to `api_key` |
-| Metrics pages still show another provider | SigNoz is not the account's default metrics provider | Turn on **Make Signoz default Metrics Provider** |
+| Password login worked before and now fails | The organization switched to SSO-only | Switch **Signoz Auth Type** to **API Key** |
+| An API key stopped working | The key expired, was deleted, or its service account was deleted | Add a new key (Step 2) and update the integration |
+| Metrics pages still show another provider | SigNoz is not the account's default metrics provider | Tick **Default Metrics Provider** |
 | Charts say SigNoz has no Kubernetes metrics | SigNoz's `k8s-infra` collector is not installed on the cluster | Install it, or query the metrics you do have from **Query Metrics** |
 | A query with a classic name such as `container_cpu_usage_seconds_total` returns nothing | Current SigNoz stores the dotted OpenTelemetry names | Use the dotted name, for example `container.cpu.usage` |
-| Creating an alert rule fails with "no SigNoz notification channel posts to this account's Nudgebee SigNoz webhook" | No SigNoz channel carries this account's webhook URL | Set up the [SigNoz Webhook](../Webhooks/signoz_webhook.md) and add its URL as a channel in SigNoz |
+| Creating an alert rule fails with `SigNoz needs a notification channel on every alert rule …` | The account has no SigNoz Webhook integration | Add a [SigNoz Webhook](../Webhooks/signoz_webhook.md) for the account |
+| Creating an alert rule fails with `no SigNoz notification channel posts to this account's Nudgebee SigNoz webhook …` | No SigNoz channel URL carries this account's webhook token | Add the webhook URL, `?token=` included, as a Webhook channel in SigNoz |
 
 ---
 
 ## Limitations
 
 - **No traces yet.** Traces are not read from SigNoz. Connect another trace provider; see the [Observability integrations overview](./index.md).
-- **Some workload panels stay empty.** Network, disk I/O and HTTP panels are not built from SigNoz metrics yet.
-- **Metrics only as the marked default.** SigNoz serves metrics only when **Make Signoz default Metrics Provider** is on.
-- **The agent path is configured separately.** Connecting SigNoz here does not change an agent that has its own `runner.signoz` settings.
+- **Some workload panels stay empty.** Disk I/O and HTTP panels are not built from SigNoz metrics yet.
+- **Metrics only as the marked default.** SigNoz serves metrics only when **Default Metrics Provider** is ticked.
+- **The agent path is configured separately.** Connecting SigNoz here doesn't change an agent that has its own `runner.signoz` settings.
 
 ---
 

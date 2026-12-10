@@ -3,100 +3,134 @@ sidebar_position: 13
 ---
 # OpenObserve
 
-NudgeBee integrates with **OpenObserve** to query **logs**, **metrics**, and **traces** from your OpenObserve organization:
+NudgeBee connects to [OpenObserve](https://openobserve.ai/) to read the **logs**, **metrics** and **traces** your OpenObserve organization already holds, and uses them during investigations, on event evidence and in nubi's answers.
 
 - **Logs**: SQL over OpenObserve's search API, on your log stream
 - **Metrics**: PromQL, through OpenObserve's Prometheus-compatible API
 - **Traces**: SQL over the search API, on your trace stream
 
-NudgeBee reads what your OpenObserve organization already holds. It does not write to OpenObserve or create alerts in it.
+To connect, you need four values from OpenObserve: its **URL**, your **organization ID**, a **service account email and token** (or a user's email and password), and the names of your **log and trace streams**. This page shows where to find each one, then how to enter them in NudgeBee.
+
+NudgeBee only reads from OpenObserve. It doesn't write to it or create alerts in it. To receive OpenObserve alerts as NudgeBee events, set up the [OpenObserve Webhook](../Webhooks/openobserve_webhook.md).
 
 ---
 
-## Prerequisites
+## Before you start
 
-Before configuring the integration, ensure you have:
-
-- An **OpenObserve** instance that NudgeBee's backend can reach directly, served at the root of its host.
-- An OpenObserve **user**, with its email or username, and a **password or API token**. NudgeBee signs in with HTTP Basic auth.
-- The **organization ID** that holds your data. Single-organization deployments use `default`. The ID also appears in the OpenObserve web UI's URL as `org_identifier=…`.
+- An OpenObserve user who can open **IAM**, to create a service account. The `root` user and organization admins can.
+- The address of your OpenObserve server, for example `https://openobserve.example.com`, `https://cloud.openobserve.ai` or, from inside the same cluster, `http://openobserve.observability.svc:5080`. OpenObserve must be served at the root of its host. One served under a path prefix can't be connected.
 - Telemetry from the OpenTelemetry Collector:
-  - **Logs** in a log stream (default name: `default`)
-  - *(Optional)* **Traces** in a trace stream (default name: `default`)
+  - **Logs** in a log stream
+  - *(Optional)* **Traces** in a trace stream
   - *(Optional)* **Kubernetes metrics**, for the metrics features
+- If NudgeBee can't reach your OpenObserve, a [Proxy Agent](../../installation/proxy-agent/index.md) running in a network that can.
+- About five minutes.
 
-:::caution Enter the base URL only
-Use the address of the OpenObserve server itself, for example `https://openobserve.example.com` or `http://openobserve.observability.svc:5080`. A URL with a path, such as one copied from the browser (`https://openobserve.example.com/web/logs`), is rejected. An OpenObserve served under a path prefix cannot be connected.
+---
+
+## Step 1: Find your organization ID
+
+1. In OpenObserve, open **IAM** in the left-hand bar, then **Organizations**.
+2. Note the **Identifier** of the organization that holds your data. Single-organization deployments use `default`.
+
+![The OpenObserve Organizations page, showing each organization's name and identifier](../../../static/img/integrations/openobserve-organizations.png)
+
+The organization picker at the top right shows the same value as `name | identifier`, and the browser address bar shows it as `org_identifier=…`.
+
+![The OpenObserve organization picker, listing organizations as name and identifier](../../../static/img/integrations/openobserve-org-picker.png)
+
+---
+
+## Step 2: Create a service account
+
+A service account gives NudgeBee its own login, with a token instead of a person's password. Skip this step if you'd rather use an existing user's email and password.
+
+1. In **IAM**, open **Service Accounts** and click **New service account**.
+
+![The OpenObserve Service Accounts page, with New service account at the top right](../../../static/img/integrations/openobserve-service-accounts.png)
+
+2. Enter an **Email** for the account, for example `nudgebee@example.com`. It is only a login name; no mail is sent to it. Add a **Description** such as `Read access for NudgeBee`, and click **Save**.
+
+![The New service account dialog in OpenObserve](../../../static/img/integrations/openobserve-new-service-account.png)
+
+3. Copy the token from the **Service Account Token** dialog, or download it.
+
+![The Service Account Token dialog, with the token hidden](../../../static/img/integrations/openobserve-service-account-token.png)
+
+:::caution Copy the token right away
+OpenObserve shows the token only once. If you lose it, use the refresh button on the service account's row to issue a new one, then update the integration in NudgeBee.
 :::
 
+In NudgeBee you will enter the service account's **email** as the username and the **token** as the password. NudgeBee signs in with HTTP Basic auth.
+
+If your OpenObserve has role-based access control turned on, give the service account permission to read the organization's streams. Without it, **Test Connection** fails with HTTP 403.
+
 ---
 
-## Step 1: Configure the Integration in NudgeBee
+## Step 3: Find your stream names
 
-Navigate to **Admin** > **Integrations** > **Observability** and select **OpenObserve**. Click **Add Openobserve Account** to open the configuration form.
+1. Open **Streams** in the left-hand bar.
+2. On the **Logs** tab, note the stream your collector writes logs to. Many setups use `default`.
+
+![The OpenObserve Streams page on the Logs tab](../../../static/img/integrations/openobserve-streams-logs.png)
+
+3. On the **Traces** tab, note the stream that holds your spans.
+
+![The OpenObserve Streams page on the Traces tab](../../../static/img/integrations/openobserve-streams-traces.png)
+
+Stream names may contain only letters, digits and underscores.
+
+---
+
+## Step 4: Add the integration in NudgeBee
+
+1. In NudgeBee, go to **Admin** > **Integrations** > **Observability** and select **OpenObserve**.
 
 ![The OpenObserve tile in the Observability tab of the integrations catalog](../../../static/img/integrations/obs-openobserve-card.png)
 
-![The OpenObserve configuration form](../../../static/img/integrations/obs-openobserve.png)
+2. Click **Add Openobserve Account** and fill in the form.
 
-### Configuration Fields
+![The Add Openobserve Account form](../../../static/img/integrations/obs-openobserve.png)
 
-The form labels these fields with "Openobserve" in the name, for example **Openobserve URL**.
+### Fields
 
-* **Integration Config Name \*** *(Required)*
-    * A descriptive label for this integration, for example `Production OpenObserve`.
+| Field | What to enter |
+|---|---|
+| **Connection Mode** | **Direct** (the default): NudgeBee calls OpenObserve itself. **Proxy Agent**: calls go through a Proxy Agent in your network, for an OpenObserve NudgeBee can't reach. The credentials are stored encrypted and sent to the Proxy Agent over TLS. |
+| **Openobserve URL** \* | The base address only, for example `https://openobserve.example.com`. A trailing `/` is ignored. A path, such as `/web/logs` copied from the browser, is rejected. |
+| **Openobserve Org ID** \* | The identifier from Step 1. Default: `default`. |
+| **Openobserve Username** \* | The service account email from Step 2, or a user's email. |
+| **Openobserve Password** \* | The service account token from Step 2, or that user's password. Stored encrypted. |
+| **Openobserve Log Stream** | The log stream from Step 3. Default: `default`. |
+| **Openobserve Trace Stream** | The trace stream from Step 3. Default: `default`. |
+| **Integration Config Name** \* | A name you will recognize, for example `Production OpenObserve`. It can't be changed after saving. |
+| **Accounts** \* | The NudgeBee accounts whose workloads this OpenObserve holds data for. |
+| **Environments** | Optional. Groups this integration with the accounts and tools of the same environment. |
+| **Default Log Provider** | Tick it so the accounts read logs from OpenObserve. |
+| **Default Traces Provider** | Tick it so the accounts read traces from OpenObserve. |
+| **Default Metrics Provider** | Tick it so the accounts read metrics from OpenObserve. |
 
-* **Account ID \*** *(Required)*
-    * The NudgeBee account or accounts whose workloads this OpenObserve holds data for.
+---
 
-* **Openobserve URL \*** *(Required)*
-    * The base URL of the OpenObserve instance, for example `https://cloud.openobserve.ai` or `http://localhost:5080`.
-    * A trailing `/` is ignored. A path after the host is rejected.
+## Step 5: Test and save
 
-* **Openobserve Org ID \*** *(Required)*
-    * The OpenObserve organization to query. Default: `default`.
+1. Click **Test Connection**. NudgeBee calls `GET /api/<org>/streams` with a 15-second timeout. With **Proxy Agent**, the agent makes that call. On success you see **Openobserve connection successful**.
+2. Read any note under the result. If the log or trace stream you entered doesn't exist in the organization, NudgeBee says so and lists the streams that do. The test still passes, but searches on a missing stream come back empty. Correct the stream name before saving. (This check runs in **Direct** mode only.)
+3. *(Optional)* Expand **Advanced Settings** to set **Default Log Filters**, **Default Trace Filters**, **Log Label Mapping** and **Trace Label Mapping**. See [Advanced Settings](./advanced-settings.md). These cards unlock after a successful test.
+4. Click **Save**. It stays disabled until a test succeeds.
 
-* **Openobserve Username \*** *(Required)*
-    * The email or username NudgeBee signs in with.
-
-* **Openobserve Password \*** *(Required)*
-    * The user's password or API token. It is stored encrypted.
-
-* **Openobserve Log Stream**
-    * The stream that holds your logs. Default: `default`.
-    * Change it if your collector writes logs to another stream, for example `k8s_logs`.
-
-* **Openobserve Trace Stream**
-    * The stream that holds your spans. Default: `default`.
-
-* **Default Log Provider**
-    * Makes OpenObserve the default log source for the linked accounts.
-
-* **Default Traces Provider**
-    * Makes OpenObserve the default trace source.
-
-* **Default Metrics Provider**
-    * Makes OpenObserve the default metrics source.
-
-Stream names may contain only letters, digits, and underscores. Neither Test Connection nor Save checks this: a name with any other character saves, and then every log or trace query fails with `invalid openobserve_log_stream …` or `invalid openobserve_trace_stream …`.
-
-### Test and Save
-
-1. Click **Test Connection**. NudgeBee calls `GET /api/<org>/streams` with a 15-second timeout. On success you see **Openobserve connection successful**.
-2. *(Optional)* Expand **Advanced Settings** to set **Default Log Filters**, **Default Trace Filters**, **Log Label Mapping**, and **Trace Label Mapping**. See [Advanced Settings](./advanced-settings.md) for what each one does. These cards unlock after a successful test.
-3. Click **Save**. It stays disabled until a test succeeds.
-
-Test Connection checks the URL, the organization, and the credentials. It does **not** check that the log or trace stream exists. A misspelled log stream saves without error and then shows no logs.
-
-If the test fails, the message tells you what to fix:
+If the test fails, the message tells you what to fix. With **Proxy Agent**, failures start with `connection test failed:` followed by the agent's error, rather than the messages below.
 
 | Message starts with | Cause | Fix |
 |---|---|---|
-| `failed to connect to OpenObserve at …` | Nothing is listening at that address, or it is not reachable from NudgeBee | Check the host and port, and any network policy between them |
-| `invalid OpenObserve credentials (HTTP 401)` | Wrong username, password, or API token | Correct the credentials |
-| `insufficient permissions for OpenObserve (HTTP 403)` | The user cannot list the organization's streams | Give the user access to the organization |
-| `OpenObserve /api/<org>/streams not found …` | The URL is not the OpenObserve API, or the organization ID is wrong | Check **Openobserve URL** and **Openobserve Org ID** |
-| `openobserve_url must be the base URL only …` | The URL includes a path | Remove everything after the host and port |
+| `invalid OpenObserve credentials (HTTP 401)` | Wrong username, password or token | Re-enter them. For a service account, use its email and token |
+| `insufficient permissions for OpenObserve (HTTP 403)` | The user or service account can't list the organization's streams | Give it read access to the organization |
+| `OpenObserve /api/<org>/streams not found …` | The URL isn't the OpenObserve API, or the organization ID is wrong | Check **Openobserve URL** and **Openobserve Org ID** |
+| `openobserve_url must be the base URL only …` | The URL includes a path | Use the address the message suggests |
+| `openobserve_url must start with http:// or https://` | The scheme is missing | Add `https://` or `http://` |
+| `failed to connect to OpenObserve at …` | Nothing answers at that address, or NudgeBee can't reach it | Check the host, port and any network policy. For a private OpenObserve, use **Proxy Agent** |
+| `… is not a valid OpenObserve stream name …` | A stream name has a character other than letters, digits or `_` | Use the stream's exact name from Step 3 |
+| `OpenObserve API returned unexpected status: HTTP <n>` | Something in front of OpenObserve answered | Check for a proxy or login page in front of the API |
 
 ---
 
@@ -110,13 +144,9 @@ If the test fails, the message tells you what to fix:
 
 ### Logs
 
-:::caution Use the Builder in Query Log
-To search logs yourself, open the Kubernetes cluster's page and choose **Monitoring** > **Query Log**. It opens in **Code** mode, with an SQL example as the placeholder, but for OpenObserve the SQL you type in the Code tab is **ignored**:
-- NudgeBee returns the newest logs in the stream, filtered only by any [Default Log Filters](./advanced-settings.md#default-log-filters).
-- The query line under the editor still repeats your SQL, so it looks as if the SQL ran.
-
-Switch to **Builder** and add at least one filter.
-:::
+To search logs yourself, open the Kubernetes cluster's page and choose **Monitoring** > **Query Log**. It opens in **Code** mode, with an SQL example as the placeholder:
+- In **Code** mode, your SQL runs as written over the selected time range. Name your stream in `FROM`. [Default Log Filters](./advanced-settings.md#default-log-filters) are not added to SQL you type.
+- In **Builder** mode, add at least one filter. NudgeBee writes the SQL and adds any Default Log Filters.
 
 A workload's own **Logs** tab needs no query. It loads that workload's logs automatically, by filtering on its namespace and app.
 
@@ -158,7 +188,7 @@ Map each concept to the stream's real column name. A mapping has **no effect** i
 | `service` | `service_name` |
 | `severity` | `severity` |
 
-The OpenTelemetry Collector sets `k8s_deployment_name` only for pods owned by a Deployment. For StatefulSet, DaemonSet, and Job workloads, the workload **Logs** tab can be empty until you map `app` to the column your pipeline uses for those workloads.
+The OpenTelemetry Collector sets `k8s_deployment_name` only for pods owned by a Deployment. For StatefulSet, DaemonSet and Job workloads, NudgeBee also matches records that have no `k8s_deployment_name` by pod name (`<workload>-…`), so their **Logs** tab still fills. Map `app` only if your stream has no `k8s_pod_name` column, or uses other column names.
 
 Depending on how your collector writes logs, `severity` can hold the numeric OpenTelemetry severity instead of a level name. If a filter on a level name such as `ERROR` finds nothing, check which column holds the level name in your stream, often `severity_text`. Then map `severity` to that column in Log Label Mapping.
 
@@ -171,7 +201,7 @@ OpenObserve serves a Prometheus-compatible API, so NudgeBee treats it like a Pro
 - The metrics query builder, Code-mode PromQL, and nubi's metric discovery all work.
 - The **Instant** query option is not offered for OpenObserve.
 - The Utilization & Health cards read from it. NudgeBee uses the first metric family it finds:
-  - Cluster and node cards try node-exporter and cAdvisor metrics, then NudgeBee's agent metrics, then OpenTelemetry `k8s_node_*` metrics.
+  - Cluster and node cards try node-exporter and cAdvisor metrics, then OpenTelemetry node metrics (`system_*` and `k8s_node_*`), then NudgeBee's agent metrics.
   - Pod and workload cards try cAdvisor metrics, then the OpenTelemetry collector's `container_*` metrics.
 
 Two limits apply:
@@ -219,22 +249,22 @@ What the Traces page supports with OpenObserve:
 
 | Symptom | Likely Cause | Fix |
 |---------|-------------|-----|
-| No logs at all, but the test passes | **Openobserve Log Stream** names a stream that does not exist | Set it to the stream your collector writes logs to |
-| A workload's **Logs** tab is empty, but its logs are in OpenObserve | Your pipeline uses different field names, such as Fluent Bit's `kubernetes_namespace_name`, or the workload is not a Deployment | Map `namespace` and `app` in **Advanced Settings** > **Log Label Mapping** |
-| SQL typed in the Query Log **Code** tab has no effect | Code-mode SQL is ignored for OpenObserve | Use the **Builder** |
+| No logs at all, but the test passes | **Openobserve Log Stream** names a stream that doesn't exist | Set it to a stream listed in the test's note, or on the **Streams** page |
+| A workload's **Logs** tab is empty, but its logs are in OpenObserve | Your pipeline uses different field names, such as Fluent Bit's `kubernetes_namespace_name` | Map `namespace` and `app` in **Advanced Settings** > **Log Label Mapping** |
 | Builder says *Please select at least one label filter* | The Builder needs at least one filter | Add a filter, for example on `k8s_namespace_name` |
 | A `LIKE` or `ILIKE` filter finds nothing | The pattern has no `%` wildcards, so it must match the whole value | Write `%value%` |
-| A Log Label Mapping has no effect | Its target column has one of NudgeBee's own field names, such as `level` or `service` | Map to a column with any other name. See the list under [Logs](#logs). |
-| `invalid openobserve_log_stream …` or `invalid openobserve_trace_stream …` | The stream name has a character other than letters, digits, or `_` | Rename the stream setting to match OpenObserve's stream name |
-| The Traces view shows an error | **Openobserve Trace Stream** names a stream that does not exist, or the time range holds no spans | Widen the time range first. If the error persists, set the stream to the one your collector writes spans to. |
+| A Log Label Mapping has no effect | Its target column has one of NudgeBee's own field names, such as `level` or `service` | Map to a column with any other name. See the list under [Logs](#logs) |
+| `invalid openobserve_log_stream …` or `invalid openobserve_trace_stream …` | The stream name has a character other than letters, digits or `_` | Use the stream's exact name from OpenObserve |
+| The Traces view shows an error | **Openobserve Trace Stream** names a stream that doesn't exist, or the time range holds no spans | Widen the time range first. If the error persists, set the stream to the one your collector writes spans to |
+| Access stopped working after it worked | The service account token was refreshed or the account was deleted | Update **Openobserve Password** with the new token |
 | `only one 'openobserve' integration per account is supported` | The account already has an OpenObserve integration | Edit the existing one, or remove it first |
 
 ---
 
 ## Notes
 
-- **Direct connection only.** NudgeBee connects to OpenObserve from its backend. There is no option to route through the NudgeBee agent, and no TLS settings, so a self-signed certificate must be trusted by NudgeBee's backend.
 - **One per account.** Each NudgeBee account can link one OpenObserve integration.
+- **TLS.** There are no TLS settings in the form, so a self-signed certificate must be trusted by NudgeBee's backend, or by the Proxy Agent in **Proxy Agent** mode.
 - **Alerts are separate.** This integration reads telemetry. To receive OpenObserve alerts as NudgeBee events, set up the [OpenObserve Webhook](../Webhooks/openobserve_webhook.md).
 
 ---
