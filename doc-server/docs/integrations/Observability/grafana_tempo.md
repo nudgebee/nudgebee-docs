@@ -17,22 +17,47 @@ NudgeBee only reads your traces. It doesn't install anything in Tempo. Tempo hol
 - You need **Tempo 2.8 or later**, or Grafana Cloud. With an older Tempo the connection test passes, but no traces appear.
 - NudgeBee must be able to reach Tempo's query API, usually on port `3200`. If it can't, use a [Proxy Agent](../../installation/proxy-agent/index.md) running in a network that can, such as [inside your cluster](../../installation/proxy-agent/installation.md#option-5-helm).
 - Your services must already send OpenTelemetry traces to Tempo.
-- About ten minutes.
+- A Grafana connected to that Tempo makes it easier to check things, but you can do without it.
+- About fifteen minutes.
 
 ---
 
-## Step 1: Find your Tempo address
+## Step 1: Check your traces in Grafana
+
+Tempo has no screens of its own. You look at its traces in Grafana, so start there and confirm that they arrive with the details NudgeBee needs.
+
+1. In Grafana, open **Explore** and pick your Tempo data source at the top.
+2. For **Query type**, choose **Search**, then click the blue refresh button at the top right. Your recent traces are listed below.
+
+![The Explore page in Grafana, searching Tempo and listing recent traces](../../../static/img/integrations/tempo-grafana-search.png)
+
+3. Click a **Trace ID**, click the first row of the trace, and expand **Resource attributes**.
+
+![A trace open in Grafana, showing the resource attributes k8s.namespace.name and service.name](../../../static/img/integrations/tempo-grafana-span.png)
+
+4. Check that these two are there. NudgeBee uses them to match traces to your workloads:
+   - `service.name`: should be the same as the workload's name in Kubernetes
+   - `k8s.namespace.name`: the workload's namespace
+
+If `k8s.namespace.name` is missing, add it with the OpenTelemetry Collector's [`k8sattributes`](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/k8sattributesprocessor) processor. If `service.name` is different, set `OTEL_SERVICE_NAME` on the workload. You can do either later, but until then some NudgeBee screens stay empty.
+
+No traces at all? Fix that first. Your services must send traces to Tempo before NudgeBee can show them.
+
+---
+
+## Step 2: Find your Tempo address
 
 Use the part that matches how you run Tempo.
 
 ### If you run Tempo yourself
 
-The quickest place to look is Grafana:
+1. In Grafana, go to **Connections** > **Data sources**. Your Tempo is in the list.
 
-1. In Grafana, go to **Connections** > **Data sources** and select your Tempo data source.
-2. Copy the **URL** under **Connection**, and note the **Authentication method**.
+![The Data sources page in Grafana, listing a Tempo data source at http://tempo:3200](../../../static/img/integrations/tempo-grafana-data-sources.png)
 
-![The Tempo data source in Grafana, showing the URL http://tempo:3200 and No Authentication](../../../static/img/integrations/tempo-grafana-data-source.png)
+2. Click it and copy the **URL** under **Connection**.
+
+![The Tempo data source in Grafana, showing the URL http://tempo:3200](../../../static/img/integrations/tempo-grafana-data-source.png)
 
 That's the address Grafana uses. The one NudgeBee needs depends on where NudgeBee runs:
 
@@ -75,7 +100,7 @@ In NudgeBee you'll choose **Basic** as the auth type, with the number as the use
 
 ---
 
-## Step 2: Check what sign-in Tempo needs
+## Step 3: Check what sign-in Tempo needs
 
 Tempo has no sign-in of its own, so most self-run Tempos need nothing here. Add what applies to yours:
 
@@ -86,11 +111,27 @@ Tempo has no sign-in of its own, so most self-run Tempos need nothing here. Add 
 | A gateway asks for a token | **Tempo Auth Type**: **Bearer** |
 | Tempo has `multitenancy_enabled: true` | **Tempo Tenant ID**: the tenant your traces are stored under |
 
-The tenant ID is the `X-Scope-OrgID` header in your collector's configuration. You may need both an auth type and a tenant ID.
+You may need both an auth type and a tenant ID.
+
+**How to tell:** open the Tempo data source in Grafana again and scroll down to **Authentication**.
+
+![The Authentication section of the Tempo data source in Grafana, with No Authentication selected and an X-Scope-OrgID header](../../../static/img/integrations/tempo-grafana-sign-in.png)
+
+1. **Authentication method** shows whether Grafana signs in to Tempo. For **No Authentication**, choose **None** in NudgeBee. For **Basic authentication**, choose **Basic**.
+2. Expand **HTTP headers**. If `Authorization` is listed, Tempo is behind a gateway that usually wants **Bearer**. If `X-Scope-OrgID` is listed, Tempo is multi-tenant and you need the tenant ID.
+3. Grafana hides the values of these headers. Ask whoever runs the gateway for the token, and copy the tenant ID from your OpenTelemetry Collector's configuration. Here it's `team-a`:
+
+```yaml
+exporters:
+  otlphttp:
+    endpoint: http://tempo.monitoring:4318
+    headers:
+      X-Scope-OrgID: team-a
+```
 
 ---
 
-## Step 3: Turn on grouped traces (Tempo 2 only)
+## Step 4: Turn on grouped traces (Tempo 2 only)
 
 NudgeBee's **Trace Group** tab shows counts, errors and latency for each operation. In Tempo 2 this needs a feature called **TraceQL metrics**, which is off by default. Everything else works without it. Skip this step if you don't need that tab, or if you use Tempo 3 or Grafana Cloud.
 
@@ -121,9 +162,19 @@ If your configuration already has some of these sections, add only the missing l
 
 Grouped traces cover only data that arrives after the restart.
 
+To check that it worked, wait a few minutes, then go back to **Explore** in Grafana. For **Query type**, choose **TraceQL**, and run this:
+
+```
+{} | count_over_time() by (resource.service.name)
+```
+
+You should see a line for each service. An error or an empty graph means the setting isn't active yet.
+
+![Grafana Explore running a TraceQL metrics query and drawing one line per service](../../../static/img/integrations/tempo-grafana-traceql-metrics.png)
+
 ---
 
-## Step 4: Add the integration in NudgeBee
+## Step 5: Add the integration in NudgeBee
 
 1. In NudgeBee, go to **Admin** > **Integrations** > **Observability** and select **Grafana Tempo**.
 
@@ -135,14 +186,16 @@ Grouped traces cover only data that arrives after the restart.
 
 ### Fields
 
+Fields marked \* are required.
+
 | Field | What to enter |
 |---|---|
 | **Connection Mode** | **Direct** (the default): NudgeBee calls Tempo itself. **Proxy Agent**: calls go through a Proxy Agent in your network, for a Tempo NudgeBee can't reach. Every account you link needs exactly one connected Proxy Agent. |
-| **Tempo URL** \* | The address from Step 1, for example `http://tempo.monitoring:3200`. Keep any path, such as `/tempo`, but leave out `/api`. |
-| **Tempo Auth Type** \* | **None** (the default), **Basic** or **Bearer**, from Step 2. |
+| **Tempo URL** \* | The address from Step 2, for example `http://tempo.monitoring:3200`. Keep any path, such as `/tempo`, but leave out `/api`. |
+| **Tempo Auth Type** \* | **None** (the default), **Basic** or **Bearer**, from Step 3. |
 | **Tempo Username**, **Tempo Password** \* | Only with **Basic**. The password is stored encrypted. |
 | **Tempo Token** \* | Only with **Bearer**. Stored encrypted. |
-| **Tempo Tenant ID** | Only if your Tempo is multi-tenant, from Step 2. Otherwise leave it empty. |
+| **Tempo Tenant ID** | Only if your Tempo is multi-tenant, from Step 3. Otherwise leave it empty. |
 | **Tempo Insecure Skip Verify** | Tick it only if Tempo's address uses a self-signed certificate. |
 | **Integration Config Name** \* | A name you will recognize, for example `tempo-prod`. |
 | **Accounts** \* | The NudgeBee accounts whose workloads send traces to this Tempo. |
@@ -151,7 +204,7 @@ Grouped traces cover only data that arrives after the restart.
 
 ---
 
-## Step 5: Test and save
+## Step 6: Test and save
 
 1. Click **Test Connection**. NudgeBee checks that Tempo answers and accepts the sign-in.
 2. *(Optional)* Expand **Advanced Settings** to set default filters and field mappings. See [Advanced Settings](./advanced-settings.md).
@@ -166,12 +219,12 @@ If the test fails, the message tells you what to fix. With **Proxy Agent**, fail
 | Message contains | Cause | Fix |
 |---|---|---|
 | `failed to connect to Tempo at …` | Nothing answers at that address, or NudgeBee can't reach it | Check the host, port and firewall. For a private Tempo, use **Proxy Agent** |
-| `no such host` | The name doesn't exist where NudgeBee runs | If NudgeBee runs outside Tempo's cluster, use an ingress address or **Proxy Agent**. Otherwise add the namespace to the name, as in Step 1 |
+| `no such host` | The name doesn't exist where NudgeBee runs | If NudgeBee runs outside Tempo's cluster, use an ingress address or **Proxy Agent**. Otherwise add the namespace to the name, as in Step 2 |
 | `server gave HTTP response to HTTPS client` | The URL starts with `https://`, but Tempo doesn't use TLS | Change it to `http://` |
 | `TLS verification failed for Tempo at …` | Tempo's address uses a self-signed certificate | Install a trusted certificate, or tick **Tempo Insecure Skip Verify** |
-| `/api/echo not found - tempo_url is not a Tempo query endpoint` | The URL has the wrong path, or it's the port that receives traces | Use the query address and port, as in Step 1 |
+| `/api/echo not found - tempo_url is not a Tempo query endpoint` | The URL has the wrong path, or it's the port that receives traces | Use the query address and port, as in Step 2 |
 | `tempo rejected the credentials` | The gateway in front of Tempo wants a sign-in, or it's wrong | Check **Tempo Auth Type** and the username, password or token |
-| `tempo is multi-tenant and needs a tenant` | **Tempo Tenant ID** is empty | Enter your tenant, as in Step 2 |
+| `tempo is multi-tenant and needs a tenant` | **Tempo Tenant ID** is empty | Enter your tenant, as in Step 3 |
 | `tempo tag search returned HTTP 503`, or `502` or `504` | Tempo, or the gateway in front of it, is down or overloaded | Wait, then check Tempo's health |
 | `tempo_url must start with http:// or https://` | The scheme is missing | Add `http://` or `https://` |
 
@@ -185,14 +238,14 @@ Open the Kubernetes cluster's page and choose **Monitoring** > **Traces**.
 |---|---|
 | **Traces** | Lists spans from the last 15 minutes, newest first. Click one to see the whole trace as a timeline. |
 | **Service Map** | Draws which service calls which, with errors in red. |
-| **Trace Group** | Counts spans and errors and shows latency for each operation. Tempo 2 needs [Step 3](#step-3-turn-on-grouped-traces-tempo-2-only). |
+| **Trace Group** | Counts spans and errors and shows latency for each operation. Tempo 2 needs [Step 4](#step-4-turn-on-grouped-traces-tempo-2-only). |
 | **Cross-Zone Communication** | Not available. |
 
 ![The Traces tab in NudgeBee, listing spans read from Grafana Tempo](../../../static/img/integrations/tempo-traces.png)
 
 ![The Service Map tab in NudgeBee, drawn from Grafana Tempo traces](../../../static/img/integrations/tempo-service-map.png)
 
-Each workload's own page also has a **Traces** tab. It shows spans whose `service.name` is the workload's name and whose `k8s.namespace.name` is its namespace, so both must match. The simplest way to line up the name is to set `OTEL_SERVICE_NAME` on the workload.
+Each workload's own page also has a **Traces** tab. It shows spans whose `service.name` is the workload's name and whose `k8s.namespace.name` is its namespace, so both must match. [Step 1](#step-1-check-your-traces-in-grafana) shows how to check and fix them.
 
 ### Which span attributes NudgeBee reads
 
@@ -206,8 +259,6 @@ Each workload's own page also has a **Traces** tab. It shows spans whose `servic
 
 Where a row lists two, filters use only the first. The newer names `http.response.status_code` and `server.address` aren't read yet.
 
-If your spans don't carry `k8s.namespace.name`, add it with the OpenTelemetry Collector's [`k8sattributes`](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/k8sattributesprocessor) processor.
-
 ---
 
 ## Verify the Integration
@@ -215,7 +266,7 @@ If your spans don't carry `k8s.namespace.name`, add it with the OpenTelemetry Co
 1. Open the cluster's **Monitoring** > **Traces** and confirm the **Trace Provider** is **Grafana Tempo**.
 2. Confirm spans appear for a service you know is getting traffic, and click one to see its timeline.
 3. Open **Service Map** and confirm your services appear.
-4. If you did Step 3, open **Trace Group** and confirm it has rows.
+4. If you did Step 4, open **Trace Group** and confirm it has rows.
 
 ---
 
@@ -227,9 +278,9 @@ If your spans don't carry `k8s.namespace.name`, add it with the OpenTelemetry Co
 | There are still no traces over a longer time range | The tenant ID is wrong | Compare it with your collector's `X-Scope-OrgID` header |
 | There are still no traces, and the tenant ID is right | Tempo is older than 2.8 | Upgrade Tempo |
 | The **Trace Provider** is something else, or the page says `multiple traces providers are configured` | The account has another trace source | Edit this integration and tick **Default Traces Provider** |
-| **Trace Group** says **No Data Available**, but **Traces** has spans | Tempo 2 doesn't have grouped traces turned on | Do [Step 3](#step-3-turn-on-grouped-traces-tempo-2-only) |
-| **Trace Group** works for the last hour, but not for a longer range | Tempo 2 refuses grouped queries over 3 hours | Set `query_frontend.metrics.max_duration` to `24h`, as in [Step 3](#step-3-turn-on-grouped-traces-tempo-2-only) |
-| A workload's own **Traces** tab is empty | Its spans have a different `service.name`, or no `k8s.namespace.name` | Fix them as in [What Gets Connected](#what-gets-connected) |
+| **Trace Group** says **No Data Available**, but **Traces** has spans | Tempo 2 doesn't have grouped traces turned on | Do [Step 4](#step-4-turn-on-grouped-traces-tempo-2-only) |
+| **Trace Group** works for the last hour, but not for a longer range | Tempo 2 refuses grouped queries over 3 hours | Set `query_frontend.metrics.max_duration` to `24h`, as in [Step 4](#step-4-turn-on-grouped-traces-tempo-2-only) |
+| A workload's own **Traces** tab is empty | Its spans have a different `service.name`, or no `k8s.namespace.name` | Fix them as in [Step 1](#step-1-check-your-traces-in-grafana) |
 | The **Status Code** column shows only `-`, or **Destination** is empty | Your services send the newer names, `http.response.status_code` and `server.address` | Use the **Error/Unset** filter to find failed requests |
 | `response too large for the proxy agent` | The search returned too much data | Pick a shorter time range, or filter by service |
 | `only one 'grafana_tempo' integration per account` | The account already has a Grafana Tempo integration | Edit the existing one, or remove it first |
