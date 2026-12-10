@@ -24,7 +24,7 @@ The NudgeBee agent can also read **logs** from an Elasticsearch inside your Kube
 - You need the **Admin** role in NudgeBee.
 - In Kibana, you need a user who can create API keys and who can read the indices NudgeBee will use.
 - The address of your **Elasticsearch** endpoint, not Kibana's. For example `https://my-cluster.es.us-east-1.aws.found.io` or, from inside the same cluster, `https://elasticsearch-es-http.elastic.svc:9200`.
-- If NudgeBee can't reach your Elasticsearch, a [Proxy Agent](../../installation/proxy-agent/index.md) running in a network that can.
+- If NudgeBee can't reach your Elasticsearch, use a [Proxy Agent](../../installation/proxy-agent/index.md) running in a network that can.
 - About five minutes.
 
 The Kibana screenshots are from version 8.19. Other 8.x releases look much the same.

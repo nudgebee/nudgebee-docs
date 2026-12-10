@@ -15,7 +15,7 @@ The Kibana screenshots are from version 8.19. Other 8.x releases look much the s
 
 ## Before you start
 
-- **Kibana needs a Gold license or higher, or a trial.** Kibana's **Webhook** connector isn't included in the free Basic license, where it's greyed out. Check yours under **Stack Management** > **License Management**.
+- **Kibana needs a Gold license or higher, or a trial.** Kibana's **Webhook** connector isn't included in the free Basic license, where it's grayed out. Check yours under **Stack Management** > **License Management**.
 - You need the **Admin** role in NudgeBee.
 - In Kibana, you need a role that can create connectors and edit rules.
 - Kibana must be able to reach your NudgeBee address over HTTPS.
@@ -193,9 +193,9 @@ A delivery that Kibana reports as successful only means NudgeBee accepted the re
 
 ## How NudgeBee reads an alert
 
-**Severity.** The `severity` in the body sets the event's priority:
+**Priority.** The `severity` in the body sets the event's priority:
 
-| `severity` | Event priority |
+| `severity` | NudgeBee Priority |
 |---|---|
 | `critical`, `high`, `error`, `p1`, `p2` | High |
 | `warning`, `medium`, `p3` | Medium |
@@ -227,7 +227,7 @@ Rules are checked top to bottom and the first match wins. Values must match exac
 
 | Symptom | Likely Cause | Fix |
 |---------|-------------|-----|
-| The **Webhook** connector is greyed out in Kibana | Your Elastic license is Basic | Move to Gold or higher, or start a trial |
+| The **Webhook** connector is grayed out in Kibana | Your Elastic license is Basic | Move to Gold or higher, or start a trial |
 | Nothing appears, and the Activity Log is empty | Kibana can't reach NudgeBee, **or the token is wrong**: a delivery with a bad token gets a `401` and is never logged | Check the error on the connector's **Test** tab, and Kibana's outbound access to your NudgeBee domain on port 443 |
 | HTTP `401` with `webhook token missing or unknown` | The token is missing or wrong, or the integration is disabled | Copy the token again. The `Authorization` value must be `Bearer`, a space, then the token |
 | HTTP `404` | The URL path is wrong, or the method isn't POST | Copy the URL from the integration, and set **Method** to `POST` |
