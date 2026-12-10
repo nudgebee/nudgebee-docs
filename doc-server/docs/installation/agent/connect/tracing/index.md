@@ -14,7 +14,7 @@ NudgeBee reads distributed traces to correlate latency and error spikes with the
 | ClickHouse (OTel schema) | [OTel ClickHouse setup](./clickhouse-tracing.md) |
 | Google Cloud Trace | [Google Cloud Trace setup](./gcp-tracing.md) |
 | Jaeger | [Jaeger integration](../../../../integrations/Observability/jaeger.md) |
-| Grafana Tempo | Configure from **Admin** > **Integrations** > **Observability** > **Grafana Tempo**. |
+| Grafana Tempo | [Grafana Tempo integration](../../../../integrations/Observability/grafana_tempo.md) |
 | Datadog APM | [Datadog integration](../../../../integrations/Observability/datadog.md) |
 | Dynatrace | [Dynatrace integration](../../../../integrations/Observability/dynatrace.md) |
 | New Relic APM | [New Relic integration](../../../../integrations/Observability/newrelic.md) |
