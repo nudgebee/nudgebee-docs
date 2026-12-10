@@ -10,6 +10,10 @@ The agent supports:
 - **Elasticsearch**: Elasticsearch 7.x, 8.x, and Elastic Cloud.
 - **OpenSearch**: Amazon OpenSearch Service, self-hosted OpenSearch, and Logz.io (via OpenSearch PPL or standard Elasticsearch Query DSL).
 
+:::tip Two ways to connect
+This page sets Elasticsearch up in the agent's Helm values, for **logs** only. To read **metrics** and **traces** too, or to connect without changing the agent, add Elasticsearch in the NudgeBee UI instead: see [Elasticsearch](../../../../integrations/Observability/elasticsearch.md).
+:::
+
 ---
 
 ## 1. NudgeBee Agent Configuration
