@@ -38,6 +38,21 @@ Execute a custom script in Bash, Python, JavaScript, or PowerShell. Scripts can 
 | `parser_type` | string | No | Output format parser. Set to `json` to parse stdout as JSON. |
 | `account_id` | account | No | NudgeBee account ID. |
 
+### Cloud credentials
+
+With `executor_type: kubernetes`, the script runs as the cloud account the step names (`account_id`, else the automation's account). What the script receives depends on how that account is connected:
+
+| Account | What the script gets | Expires |
+|:---|:---|:---|
+| AWS, connected with an IAM role | Temporary credentials for the account's role (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`). Where the account has a separate change role, a step needs `allow_aws_changes: true` to get it; otherwise it gets the read-only role. | Within 1 hour |
+| AWS, connected with an access key | The account's access key itself. | **Never**: the key works until you deactivate it in IAM |
+| GCP | An access token for the account's service account (`CLOUDSDK_AUTH_ACCESS_TOKEN`, `GOOGLE_OAUTH_ACCESS_TOKEN`) and the project id. | Within 1 hour |
+| Azure | The tenant, client and subscription ids only (`AZURE_*` / `ARM_*`). No credentials: use the `azure.cli` task for Azure commands. | — |
+
+Anything a script prints or sends can be read by whoever sees the output. An access key in particular keeps working after the run ends, so to give scripts only expiring credentials, connect the AWS account with an IAM role (CloudFormation) instead of an access key.
+
+Variables the step sets itself in `env` are kept and are not replaced by the account's.
+
 ### Output
 
 | Name | Type | Description |
