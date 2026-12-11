@@ -62,6 +62,7 @@ Run gcloud commands against your GCP project.
 |:---|:---|:---|:---|
 | `command` | string | Yes | GCP CLI command (e.g., `gcloud compute instances list`). |
 | `account_id` | account | No | NudgeBee account ID. |
+| `gcp_service_account` | string | No | Run the command as this service account instead of the account's own. See [Narrower Access for a Step](./scoped-credentials.md). |
 
 ### Output
 
@@ -83,6 +84,7 @@ Run kubectl commands against your Kubernetes cluster.
 |:---|:---|:---|:---|
 | `command` | string | Yes | kubectl command (e.g., `kubectl get pods -n default`). |
 | `account_id` | account | No | NudgeBee account ID. |
+| `k8s_service_account` | string | No | Run the command as a scoped identity declared on the agent. See [Narrower Access for a Step](./scoped-credentials.md). |
 
 ### Output
 

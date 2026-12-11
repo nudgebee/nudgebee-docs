@@ -26,6 +26,7 @@ Optimize CPU and memory requests/limits for a Kubernetes workload. Can apply cha
 | `in_place` | boolean | No | Resize pods in place without a restart when the cluster supports it (Kubernetes 1.35 or later), otherwise fall back to a rolling restart. Default `true`. Ignored when GitOps is enabled. |
 | `gitops_config` | object | No | GitOps config: `enabled` (boolean) — if true, creates a pull request instead of applying directly; `integration_id` (GitHub integration that raises the pull request, required when `enabled` is true). |
 | `account_id` | account | No | NudgeBee account ID. |
+| `k8s_service_account` | string | No | Run every kubectl call of this step as a scoped identity declared on the agent. See [Narrower Access for a Step](./scoped-credentials.md). |
 
 ### Output
 
@@ -58,6 +59,7 @@ Scale the number of replicas for a Kubernetes workload up or down.
 | `max` | number | No | Maximum replica count (ceiling). |
 | `gitops_config` | object | No | GitOps config: `enabled` (boolean) — if true, creates a pull request instead of applying directly; `integration_id` (GitHub integration that raises the pull request, required when `enabled` is true). |
 | `account_id` | account | No | NudgeBee account ID. |
+| `k8s_service_account` | string | No | Run every kubectl call of this step as a scoped identity declared on the agent. See [Narrower Access for a Step](./scoped-credentials.md). |
 
 ### Output
 
@@ -89,6 +91,7 @@ Resize a Kubernetes Persistent Volume Claim to match actual usage.
 | `max` | string | No | Maximum storage size allowed (e.g., `100Gi`). |
 | `gitops_config` | object | Yes | Create GitHub Issue config: `enabled` (boolean) — if true, opens a GitHub issue describing the resize instead of patching the cluster; `integration_id` (GitHub integration) and `repository_name` (repository for the issue, e.g. `org/repo`), both required when `enabled` is true. Set `enabled: false` to patch the PVC directly. |
 | `account_id` | account | No | NudgeBee account ID. |
+| `k8s_service_account` | string | No | Run every kubectl call of this step as a scoped identity declared on the agent. See [Narrower Access for a Step](./scoped-credentials.md). |
 
 ### Output
 
@@ -178,6 +181,7 @@ Perform a rolling restart of a Kubernetes workload to apply configuration change
 | `name` | string | Yes | Workload or pod name. |
 | `kind` | string | Yes | Resource kind (`Deployment`, `StatefulSet`, `DaemonSet`, `Pod`). |
 | `account_id` | account | No | NudgeBee account ID. |
+| `k8s_service_account` | string | No | Run every kubectl call of this step as a scoped identity declared on the agent. See [Narrower Access for a Step](./scoped-credentials.md). |
 
 ### Output
 
@@ -206,6 +210,7 @@ Delete a Kubernetes pod to force a restart or clean up a stuck pod.
 | `target_pod_name` | string | No | Specific pod to delete (when `kind` is a workload). If not set, the first found pod is deleted. |
 | `force` | boolean | No | If true, immediately removes the pod (`--grace-period=0 --force`). Useful for stuck pods. |
 | `account_id` | account | No | NudgeBee account ID. |
+| `k8s_service_account` | string | No | Run every kubectl call of this step as a scoped identity declared on the agent. See [Narrower Access for a Step](./scoped-credentials.md). |
 
 ### Output
 
@@ -231,6 +236,7 @@ Safely drain and optionally remove a Kubernetes node. Cordons the node (prevents
 | `delete_node` | boolean | No | Whether to delete the node object after draining. Default: `false`. |
 | `ignore_pdbs` | boolean | No | If true, bypasses PodDisruptionBudgets using deletion instead of eviction. Default: `false`. |
 | `account_id` | account | No | NudgeBee account ID. |
+| `k8s_service_account` | string | No | Run every kubectl call of this step as a scoped identity declared on the agent. See [Narrower Access for a Step](./scoped-credentials.md). |
 
 ### Output
 

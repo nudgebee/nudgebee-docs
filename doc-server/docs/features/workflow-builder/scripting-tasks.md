@@ -38,6 +38,8 @@ Execute a custom script in Bash, Python, JavaScript, or PowerShell. Scripts can 
 | `parser_type` | string | No | Output format parser. Set to `json` to parse stdout as JSON. |
 | `account_id` | account | No | NudgeBee account ID. |
 | `role_arn` | string | No | `kubernetes` executor on an AWS account: the script gets this role's credentials instead of the account's. See [Narrower Access for a Step](./scoped-credentials.md). |
+| `gcp_service_account` | string | No | `kubernetes` executor on a GCP account: the script gets a token for this service account instead of the account's. See [Narrower Access for a Step](./scoped-credentials.md). |
+| `k8s_service_account` | string | No | `agent` executor on a Kubernetes account: the script pod runs as this scoped identity (declared with `allowScripts`). See [Narrower Access for a Step](./scoped-credentials.md). |
 
 ### Output
 
