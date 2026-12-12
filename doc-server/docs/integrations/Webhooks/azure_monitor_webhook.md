@@ -58,6 +58,35 @@ Then attach it to the alert rules whose notifications you want in NudgeBee. Send
 
 ---
 
+## Optional: Accept Only Azure Secure Webhook Deliveries
+
+With a plain **Webhook** action, the token in the URL is the only proof of who sent an alert. Azure's **Secure Webhook** action also sends a Microsoft Entra token with each alert. Once you save the settings below, NudgeBee accepts a delivery only when that token shows it came from Azure Monitor action groups for your app registration. Anything else gets `401` and creates no event.
+
+You need a Microsoft Entra **Application Administrator** in your tenant for steps 1 and 2.
+
+1. **Register an app for NudgeBee** in Microsoft Entra ID (**App registrations** > **New registration**). Under **Expose an API**, set an **Application ID URI**. The default, `api://<application ID>`, is fine.
+2. **Grant Azure Monitor access to the app.** Run the PowerShell script from [Configure authentication for Secure webhook](https://learn.microsoft.com/azure/azure-monitor/alerts/action-groups#configure-authentication-for-secure-webhook) with your tenant ID and the app's object ID. It creates the `ActionGroupsSecureWebhook` role on the app and assigns it to Microsoft's *AzNS AAD Webhook* service principal. NudgeBee requires that role.
+3. **In NudgeBee**, edit the Azure Monitor webhook integration and fill in:
+   * **Secure Webhook: Entra tenant ID**: the Directory (tenant) ID.
+   * **Secure Webhook: application ID**: the app's Application (client) ID.
+   * **Secure Webhook: application ID URI**: only if you changed it from `api://<application ID>`.
+4. **In the action group**, replace the Webhook action with a **Secure Webhook** action. Select the app from step 1 and paste the same NudgeBee URL. **Keep `?token=` in the URL**: it tells NudgeBee which integration the alert is for.
+5. Click **Test action group** in Azure. If it returns `401`, the response names the problem, such as the wrong tenant, the wrong app or a missing role. The same reason appears as a *Rejected* entry in the integration's Activity Log.
+
+:::caution
+Azure does not retry a `401`, so alerts sent while a setting is wrong are lost. Run **Test action group** after every change to these settings.
+:::
+
+The token shows that the alert was sent by Azure Monitor action groups for your app registration. It does not name the Azure subscription the action group belongs to, so keep the webhook URL secret as well: a delivery needs both.
+
+:::note Self-hosted installs
+NudgeBee fetches Microsoft's signing keys from `https://login.microsoftonline.com`, through `HTTPS_PROXY` if one is set. If it cannot reach that host, Secure Webhook deliveries get `503`, which Azure retries, and the API server logs the failure. Webhooks without these settings never contact Microsoft.
+:::
+
+To turn the check off, clear the Secure Webhook settings and switch the action back to a plain Webhook.
+
+---
+
 ## Troubleshooting
 
 | Symptom | Likely Cause | Fix |
@@ -67,6 +96,11 @@ Then attach it to the alert rules whose notifications you want in NudgeBee. Send
 | Event appears with no workload linked | The payload carries no identifier NudgeBee can match | Include the resource, host or service name in the alert payload so it can be matched to a workload. |
 | Duplicate events for one alert | Two notification rules point at the same URL | Consolidate them in Azure Monitor, or use separate integrations per environment. |
 | Alerts never resolve in NudgeBee | Only firing notifications are being sent | Configure Azure Monitor to send resolution notifications to the same destination. |
+| HTTP `401` `Authorization: Bearer token missing` | Secure Webhook settings are saved, but the action is a plain Webhook | Use a Secure Webhook action, or clear the Secure Webhook settings. |
+| HTTP `401` `token lacks the ActionGroupsSecureWebhook role` | Microsoft's setup script was not run for this app | Run step 2 of the Secure Webhook setup for the app selected in the action. |
+| HTTP `401` `token was issued by another Entra tenant` or `token is for another application` | The tenant ID or application ID saved in NudgeBee doesn't match the app selected in the action | Copy both IDs again from the app's **Overview** page in Microsoft Entra ID. |
+| HTTP `401` `webhook token missing or unknown` on a Secure Webhook action | `?token=` was dropped from the URL | Paste the full URL from the integration, token included. |
+| HTTP `503` on a Secure Webhook action | NudgeBee cannot reach `login.microsoftonline.com` | Allow egress from NudgeBee to that host. |
 
 ---
 
@@ -74,4 +108,5 @@ Then attach it to the alert rules whose notifications you want in NudgeBee. Send
 
 - [Webhooks overview](./index.md)
 - [Azure Monitor action group documentation](https://learn.microsoft.com/en-us/azure/azure-monitor/alerts/action-groups)
+- [Configure authentication for Secure webhook](https://learn.microsoft.com/azure/azure-monitor/alerts/action-groups#configure-authentication-for-secure-webhook)
 - [Workflow triggers](../../features/workflow-builder/triggers.md)
