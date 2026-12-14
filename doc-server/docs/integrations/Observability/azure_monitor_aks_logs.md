@@ -42,6 +42,8 @@ To connect a cluster right away, use its Logs tab.
 
 Connections are listed in **Integrations** under **Azure Monitor Logs**, one per cluster. There you can disable or enable a connection and change whether it is the cluster's default log provider. There is no form to add one, and a connection can't be deleted: disable it instead.
 
+![A cluster's Azure Monitor Logs connection in Integrations](../../../static/img/azure_monitor_aks_logs_integrations.png)
+
 ---
 
 ## What Gets Connected
