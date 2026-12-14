@@ -74,7 +74,7 @@ Some product surfaces are gated by a feature here rather than by a permission �
 | | **Assistant can run automations** | Off |
 | | **Follow chat channels** — NuBi watches chosen Slack channels | Off |
 | | **Answer confidence on investigations** — a confidence chip on investigation answers ([what it shows](./ai/nubi-chat.md#reading-an-answer)) | Off |
-| | **Worker Bees** | Off |
+| | **Task agents** — AI agents with a standing job that act only through their own automations, each starting at Suggest only | Off |
 | Cost & optimisation | **AI usage and cost tab** (LLM Analyser) | Off |
 | | **Daily AI cost digest** | Off |
 | | **Kubernetes upgrade planner** | Off |
