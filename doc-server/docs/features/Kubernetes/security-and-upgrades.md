@@ -26,7 +26,7 @@ Checks what would break when you upgrade Kubernetes. It shows the **Current Kube
 
 - **Check for Deprecated APIs**
 - **PDB Check** — PodDisruptionBudgets that could block draining nodes (Current Healthy, Disruption Allowed)
-- **Helm Compatibility**
+- **Helm Compatibility** — each Helm release's chart `kubeVersion` checked against the selected version: compatible, incompatible, or unknown when the chart sets no `kubeVersion`. Needs agent 0.1.33 or newer with [Helm release discovery](../../installation/agent/operate/helm_values.md#helm-release-discovery) turned on.
 - **EKS Add-On** (EKS only) — current and target compatibility of each add-on
 - **Kube Proxy Version**
 

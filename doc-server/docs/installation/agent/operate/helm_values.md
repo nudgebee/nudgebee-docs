@@ -93,14 +93,15 @@ Notes:
 
 ## Permissions and access mode
 
-A default install can already act on workloads: delete and evict pods, exec into them, cordon nodes, restart rollouts, scale Deployments and ReplicaSets, patch HPAs, manage `PrometheusRule`s, and read Secrets. Two values change that in either direction.
+A default install can already act on workloads: delete and evict pods, exec into them, cordon nodes, restart rollouts, scale Deployments and ReplicaSets, patch HPAs, and manage `PrometheusRule`s. It has no access to Secrets: each Secrets permission is a separate opt-in. Two values change what the agent can do in either direction.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `runner.enableWritePermissions` | bool | `false` | Adds the cluster-shape permissions the default install leaves out: node delete, Service/Endpoint/ServiceAccount management, Secret update and delete, namespace create and delete, ResourceQuota and LimitRange writes, `statefulsets/scale`, workload creation, Ingress and NetworkPolicy writes, rollout lifecycle. |
-| `runner.readOnly` | bool | `false` | Cuts the ClusterRole down to `get`, `list`, `watch`. No Secrets access at all, no `pods/exec`, no eviction, no node patch. The few writes the agent needs to run come from a Role scoped to the release namespace. |
+| `runner.enableWritePermissions` | bool | `false` | Adds the cluster-shape permissions the default install leaves out: node delete, Service/Endpoint/ServiceAccount management, namespace create and delete, ResourceQuota and LimitRange writes, `statefulsets/scale`, workload creation, Ingress and NetworkPolicy writes, rollout lifecycle. |
+| `runner.readOnly` | bool | `false` | Cuts the ClusterRole down to `get`, `list`, `watch`. No Secrets access unless `runner.helmReleaseDiscovery` is on, no `pods/exec`, no eviction, no node patch. The few writes the agent needs to run come from a Role scoped to the release namespace. |
 | `runner.mutateEnabled` | bool | `true` | Turns the runner's mutating actions on or off inside the agent itself (`delete_pod`, `cordon`, `rollout_restart`, PrometheusRule CRUD, Alertmanager silences, Loki rules). With `false` they are never registered at startup, whatever RBAC allows. |
-| `runner.scannerAutoCopyPullSecrets` | bool | `true` | Lets an image scan copy the scanned pod's `imagePullSecrets` into the release namespace, where the scan Job runs, so private images can be pulled. The copies are owned by that Job and go away with it. Also grants secret update, patch, and delete in the release namespace to clean them up. Set it to `false` and the agent never reads a registry credential — private images are then scannable only while a copy of the image is still on the node. `readOnly` forces it off. |
+| `runner.scannerAutoCopyPullSecrets` | bool | `false` | Lets an image scan copy the scanned pod's `imagePullSecrets` into the release namespace, where the scan Job runs, so private images can be pulled. Grants `get` on Secrets in every namespace, and create, update, patch and delete in the release namespace. The copies are owned by that Job and go away with it. While it is off the agent never reads a registry credential, and private images are scannable only while a copy of the image is still on the node. `readOnly` forces it off. |
+| `runner.helmReleaseDiscovery` | bool | `false` | Lets the agent list Helm releases for the upgrade **Helm Compatibility** check. See [Helm release discovery](#helm-release-discovery). |
 | `runner.customClusterRoleRules` | list | `[]` | Extra rules appended to the runner ClusterRole. |
 | `runnerServiceAccount.imagePullSecrets` | list | `[]` | Pull secrets attached to the runner ServiceAccount. |
 | `automountServiceAccountToken` | bool | `true` | Mount the ServiceAccount token in agent pods. |
@@ -111,12 +112,12 @@ A default install can already act on workloads: delete and evict pods, exec into
 | Scanner Jobs and script-runner in the release namespace | yes | yes | yes |
 | Create and edit `PrometheusRule`s from the UI | yes | yes | release namespace only |
 | Exec, terminal, profiling into a pod | yes | yes | release namespace only |
-| Read Secrets | yes | yes | no |
+| Read Secrets | opt-in | opt-in | opt-in (`helmReleaseDiscovery` only) |
 | Delete or evict a pod, cordon a node, restart a rollout | yes | yes | no |
 | Scale a Deployment or ReplicaSet, apply a rightsizing | yes | yes | no |
 | Delete a node | no | yes | no |
 | Create a workload or namespace | no | yes | no |
-| Write Services, Ingresses, NetworkPolicies, Secrets | no | yes | no |
+| Write Services, Ingresses, NetworkPolicies | no | yes | no |
 | Scale a StatefulSet | no | yes | no |
 
 To switch modes on an existing install:
@@ -142,6 +143,23 @@ runner:
 ```
 
 This is the relay's Ed25519 public key. The agent uses it to check that a request really came from the relay before running a workload mutation. Leave it empty and those requests are rejected with `401` no matter what RBAC allows. The install command generated by the UI fills it in for you; you only set it by hand when writing your own values file for a self-hosted server.
+
+### Helm release discovery
+
+The **Helm Compatibility** check in **Cluster Upgrade** and the **Upgrade Planner** compares each Helm chart's `kubeVersion` with the Kubernetes version you plan to move to. Helm keeps each release in a Secret, so the agent needs permission to list Secrets to find them. It needs agent 0.1.33 or newer.
+
+```bash
+helm upgrade nudgebee-agent nudgebee-agent/nudgebee-agent \
+  -n nudgebee-agent --reuse-values \
+  --set runner.helmReleaseDiscovery=true
+```
+
+- **What it grants:** a separate ClusterRole with `list` on `secrets` in every namespace. Kubernetes RBAC cannot narrow a rule to Helm's Secrets, so this is cluster-wide.
+- **What the agent reads:** only Secrets labeled `owner=helm`, and only the newest revision of each release.
+- **What leaves the cluster:** chart name, chart version, app version, `kubeVersion`, release status and container image names. Release values and rendered manifests stay in the cluster.
+- **Read-only installs:** it works with `runner.readOnly=true` too.
+
+While it is off, the Helm Compatibility check shows how to turn it on instead of a list of releases.
 
 ---
 
