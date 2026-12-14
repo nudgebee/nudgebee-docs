@@ -10,25 +10,37 @@ If your GKE clusters already send pod logs to Google Cloud Logging, NudgeBee can
 - The GKE cluster is connected to NudgeBee through the NudgeBee agent. The agent reports that the cluster runs on GKE, with its project, its region or zone, and the cluster name it detected.
 - The GCP project the cluster runs in is connected to NudgeBee as a GCP account, and its service account has **Viewer** (`roles/viewer`) or **Logs Viewer** (`roles/logging.viewer`) on that project (see [GCP](../../features/Cloud/GCP.md)).
 - Workload logging is on for the cluster, so its container logs reach Cloud Logging.
-- The **Offer one-click Cloud Logging logs for GKE clusters** feature is on in [Tenant Settings → Features](../../features/tenant-settings.md#features).
+- The **Connect Cloud Logging logs for GKE clusters automatically** feature is on in [Tenant Settings → Features](../../features/tenant-settings.md#features).
 - You can manage integrations on the cluster and read the GCP account it runs in.
 
 ---
+
+## How Clusters Get Connected
+
+With the feature on, NudgeBee checks every 6 hours and connects each GKE cluster that meets the prerequisites, has a connected agent and was added to NudgeBee at least an hour ago. It runs the same checks as **Connect** below:
+
+- A cluster that already has a log source keeps it as the default; Cloud Logging is added beside it. On a cluster with no other log source, Cloud Logging becomes the default. If NudgeBee can't tell the cluster's current log source at that moment, it waits for the next check.
+- A connection someone disabled stays disabled.
+- When a cluster or its GCP account is removed from NudgeBee, the next check removes the cluster's connection.
+
+Turning the feature off stops new connections. Clusters already connected keep reading their logs.
+
+To connect a cluster right away, use its Logs tab.
 
 ## Step 1: Connect from the Logs Tab
 
 1. Open the cluster and go to **Monitoring** > **Query Log**.
 2. When the cluster qualifies, a banner says **Cloud Logging has this cluster's pod logs** and names the connected GCP account. Click **Connect**.
-3. NudgeBee reads one log entry from the last hour to check that this cluster's pod logs reach Cloud Logging, then adds the connection. If the cluster already has a log source, that source stays the default and Cloud Logging is added beside it. If it has none, Cloud Logging becomes the default.
+3. NudgeBee reads one pod log entry from the last hour to check that this cluster's pod logs reach Cloud Logging, then adds the connection. Only entries that belong to a namespace count, so the log lines GKE's own node agents write do not. If the cluster already has a log source, that source stays the default and Cloud Logging is added beside it. If it has none, Cloud Logging becomes the default.
 4. To read the logs, pick **Google Cloud Logging** in the **Log Provider** menu.
 
-There is no form in **Integrations** for this source: each cluster is connected from its own Logs tab.
+Connections are listed in **Integrations** under **Google Cloud Logging**, one per cluster. There you can disable or enable a connection and change whether it is the cluster's default log provider. There is no form to add one, and a connection can't be deleted: disable it instead.
 
 ---
 
 ## What Gets Connected
 
-Logs only. NudgeBee builds the Cloud Logging filter from your filters, runs it through the GCP account, and shows the query above the results.
+Logs only. NudgeBee builds the Cloud Logging filter from your filters, runs it through the GCP account, and shows the query above the results. Only container entries that belong to a namespace are read.
 
 | Capability | Supported | Notes |
 |---|---|---|
@@ -67,7 +79,7 @@ NudgeBee can read only what Cloud Logging stores. If a log sink exclusion drops 
 
 ### The Connect banner does not appear
 
-The banner appears only when every prerequisite above is met. Check them in order: the feature switch, your permissions, whether the cluster is GKE, whether its project is connected in NudgeBee, and whether its pod logs reach Cloud Logging. If the logs were connected before and then disabled, the tab says so instead: *Pod logs from Cloud Logging are connected for this cluster but disabled. Enable them in Integrations to read them here.*
+The banner appears only when every prerequisite above is met. Check them in order: the feature switch, your permissions, whether the cluster is GKE, whether its project is connected in NudgeBee, and whether its pod logs reach Cloud Logging. With the feature on, a cluster that qualifies is usually connected by the next 6-hourly check, so it may already be connected. If the logs were connected before and then disabled, the tab says so instead: *Pod logs from Cloud Logging are connected for this cluster but disabled. Someone who manages this cluster's integrations and can read its cloud account can enable them in Integrations.*
 
 ### Connect fails
 
@@ -94,7 +106,8 @@ The banner appears only when every prerequisite above is met. Check them in orde
 | Message | What to do |
 |---|---|
 | `cloud logs are not connected for this cluster; connect them from the cluster's Logs tab` | Connect the cluster (Step 1), or enable its connection in **Integrations**. |
-| `this cluster's agent now reports a different cloud cluster than the one that was connected; delete the cloud logs connection in Integrations and connect again from the cluster's Logs tab` | The agent now runs on another cluster. Delete the connection in **Integrations** and connect again. |
+| `this cluster's agent now reports a different cloud cluster than the one that was connected; someone who can manage integrations and read the cloud account must disable the cloud logs connection in Integrations, then enable it again` | The agent now runs on another GKE cluster. Disable the connection in **Integrations**, then enable it: enabling checks the cluster again and records the one the agent runs on now. |
+| `this cloud logs connection does not record which cluster it was made for; someone who can manage integrations and read the cloud account must disable it in Integrations, then enable it again` | The connection was made by an earlier version of NudgeBee. Disable it in **Integrations**, then enable it. |
 | `gcp container logs: Cloud Logging stopped partway through reading this window, often because the project's read quota (60 requests per minute) ran out; retry in a minute` | Wait a minute and run the query again. |
 | `gcp container logs: Cloud Logging did not finish searching this window; narrow the time range or the filters` | Narrow the time range or add filters. |
 | `gcp container logs: paging reaches only the first 1000 lines; page further back by narrowing the time window` | Narrow the time range to reach older lines. |
@@ -109,16 +122,25 @@ The read quota and access messages from the Connect table can also appear on a q
 
 A query that runs for more than 30 seconds fails. Narrow the time range or add filters.
 
+### Enabling or deleting a connection fails
+
+Enabling a connection in **Integrations** runs the same checks as **Connect**, so any message from the Connect table can appear. Two more can:
+
+| Message | What to do |
+|---|---|
+| `this gcp_container_logs connection's cluster now resolves to <cloud>; connect it again from the cluster's Logs tab` | The cluster no longer runs on GKE. Connect its logs again from its Logs tab. |
+| `integrations: a cloud logs connection can't be deleted; disable it instead` | Disable the connection in **Integrations**. |
+
 ---
 
 ## Notes
 
 - No credential is stored for this source. Queries run as the GCP account already connected in NudgeBee.
 - Each query is limited to the cluster's own container logs (its project, location and cluster name), so a project shared by several clusters returns only this cluster's logs.
-- One connection per cluster. Its name and cluster cannot be changed. You can change whether it is the cluster's default log provider.
-- Connect records which GKE cluster it connected. If the cluster's agent later reports a different cluster, queries stop until you delete the connection and connect again.
+- One connection per cluster. Its name and cluster cannot be changed. You can change whether it is the cluster's default log provider, and disable or enable it, but not delete it.
+- Connect records which GKE cluster it connected. If the cluster's agent later reports a different cluster, queries stop until you disable the connection and enable it again.
 - A page of results holds at most 1,000 lines, and paging reaches the first 1,000.
-- Turning the feature off hides the Connect offer. Clusters already connected keep reading their logs.
+- Turning the feature off hides the Connect offer and stops new automatic connections. Clusters already connected keep reading their logs.
 
 ---
 
