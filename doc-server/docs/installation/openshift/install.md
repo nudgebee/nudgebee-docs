@@ -21,16 +21,17 @@ The full list, including SCC name and priority overrides, is in the [agent Helm 
 
 ## Install with Helm
 
-Log in as a cluster-admin (`oc login`), then follow Steps 1 and 2 of the [agent installation](../agent/installation/index.md#2-install-the-agent) and add the OpenShift values to the agent command:
+Log in as a cluster-admin (`oc login`), then follow Steps 1 and 2 of the [agent installation](../agent/installation/index.md#2-install-the-agent) and add the OpenShift values file to the agent command:
 
 ```bash
 helm upgrade --install nudgebee-agent nudgebee-agent/nudgebee-agent \
   --namespace nudgebee-agent --create-namespace \
+  -f https://raw.githubusercontent.com/nudgebee/k8s-agent/main/openshift-values.yaml \
   --set runner.nudgebee.auth_secret_key="<YOUR_AUTH_KEY>" \
-  --set globalConfig.prometheus_url="<YOUR_PROMETHEUS_URL>" \
-  --set openshift.enabled=true \
-  --set openshift.createPrivilegedScc=true
+  --set globalConfig.prometheus_url="<YOUR_PROMETHEUS_URL>"
 ```
+
+[`openshift-values.yaml`](https://github.com/nudgebee/k8s-agent/blob/main/openshift-values.yaml) turns on OpenShift mode and the privileged SCC, and lets OpenShift assign the ClickHouse user ID.
 
 ## Install with the script
 
