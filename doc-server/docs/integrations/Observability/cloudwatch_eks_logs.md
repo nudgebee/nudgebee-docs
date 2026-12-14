@@ -11,10 +11,23 @@ If your EKS clusters already send pod logs to CloudWatch Logs through the Amazon
 - The AWS account that owns the cluster is connected to NudgeBee, and NudgeBee's inventory has synced the cluster.
 - That account's role allows `logs:StartQuery`, `logs:GetQueryResults` and `logs:StopQuery` on the cluster's log group. A role created with the CloudFormation method already allows them; a role created by hand needs them in its policy (see [Least-Privilege IAM Policy](../../features/Cloud/AWS.md#least-privilege-iam-policy-manual-role-creation)).
 - The Amazon CloudWatch Observability add-on is installed on the cluster, so pod logs reach the log group `/aws/containerinsights/<cluster name>/application`.
-- The **Offer one-click CloudWatch logs for EKS clusters** feature is on in [Tenant Settings → Features](../../features/tenant-settings.md#features).
+- The **Connect CloudWatch logs for EKS clusters automatically** feature is on in [Tenant Settings → Features](../../features/tenant-settings.md#features).
 - You can manage integrations on the cluster and read the AWS account it runs in.
 
 ---
+
+## How Clusters Get Connected
+
+With the feature on, NudgeBee checks every 6 hours and connects each EKS cluster that meets the prerequisites, has a connected agent and was added to NudgeBee at least an hour ago. It runs the same checks as **Connect** below, including the Logs Insights test query:
+
+- A cluster that already has a log source keeps it as the default; CloudWatch Logs is added beside it. On a cluster with no other log source, CloudWatch Logs becomes the default. If NudgeBee can't tell the cluster's current log source at that moment, it waits for the next check.
+- A cluster whose agent does not report its issuer yet is skipped until the agent is upgraded.
+- A connection someone disabled stays disabled.
+- When a cluster or its AWS account is removed from NudgeBee, the next check removes the cluster's connection.
+
+Turning the feature off stops new connections. Clusters already connected keep reading their logs.
+
+To connect a cluster right away, use its Logs tab.
 
 ## Step 1: Connect from the Logs Tab
 
@@ -23,7 +36,7 @@ If your EKS clusters already send pod logs to CloudWatch Logs through the Amazon
 3. NudgeBee runs one Logs Insights query for a single log entry from the last hour to check that this cluster's pod logs reach CloudWatch, then adds the connection. If the cluster already has a log source, that source stays the default and CloudWatch Logs is added beside it. If it has none, CloudWatch Logs becomes the default.
 4. To read the logs, pick **Amazon CloudWatch Logs** in the **Log Provider** menu.
 
-There is no form in **Integrations** for this source: each cluster is connected from its own Logs tab.
+Connections are listed in **Integrations** under **Amazon CloudWatch Logs**, one per cluster. There you can disable or enable a connection and change whether it is the cluster's default log provider. There is no form to add one, and a connection can't be deleted: disable it instead.
 
 ---
 
@@ -70,7 +83,7 @@ Listing fields, suggesting values and previewing the query run no CloudWatch que
 
 ### The Connect banner does not appear
 
-The banner appears only when every prerequisite above is met. Check them in order: the feature switch, your permissions, whether the cluster is EKS, whether the agent reports the cluster's issuer, whether the AWS account is connected in NudgeBee, and whether the add-on is installed. If the logs were connected before and then disabled, the tab says so instead: *Pod logs from CloudWatch Logs are connected for this cluster but disabled. Enable them in Integrations to read them here.*
+The banner appears only when every prerequisite above is met. Check them in order: the feature switch, your permissions, whether the cluster is EKS, whether the agent reports the cluster's issuer, whether the AWS account is connected in NudgeBee, and whether the add-on is installed. With the feature on, a cluster that qualifies is usually connected by the next 6-hourly check, so it may already be connected. If the logs were connected before and then disabled, the tab says so instead: *Pod logs from CloudWatch Logs are connected for this cluster but disabled. Someone who manages this cluster's integrations and can read its cloud account can enable them in Integrations.*
 
 ### Connect fails
 
@@ -97,7 +110,8 @@ The banner appears only when every prerequisite above is met. Check them in orde
 | Message | What to do |
 |---|---|
 | `cloud logs are not connected for this cluster; connect them from the cluster's Logs tab` | Connect the cluster (Step 1), or enable its connection in **Integrations**. |
-| `this cluster's agent now reports a different cloud cluster than the one that was connected; delete the cloud logs connection in Integrations and connect again from the cluster's Logs tab` | The agent now runs on another cluster. Delete the connection in **Integrations** and connect again. |
+| `this cluster's agent now reports a different cloud cluster than the one that was connected; someone who can manage integrations and read the cloud account must disable the cloud logs connection in Integrations, then enable it again` | The agent now runs on another EKS cluster. Disable the connection in **Integrations**, then enable it: enabling checks the cluster again and records the one the agent runs on now. |
+| `this cloud logs connection does not record which cluster it was made for; someone who can manage integrations and read the cloud account must disable it in Integrations, then enable it again` | The connection was made by an earlier version of NudgeBee. Disable it in **Integrations**, then enable it. |
 | `aws container logs: CloudWatch pod logs are read at most 6 hours at a time, and every read is billed by the data it scans; narrow the time range` | Pick a time range of 6 hours or less. |
 | `aws container logs: CloudWatch Logs Insights did not finish within 20 seconds and the query was stopped; narrow the time range or the filters` | Narrow the time range or add filters. |
 | `aws container logs: CloudWatch Logs Insights is busy for this AWS account (too many queries at once); retry shortly` | Wait a moment and run the query again. |
@@ -113,15 +127,24 @@ The banner appears only when every prerequisite above is met. Check them in orde
 
 The access and missing log group messages from the Connect table can also appear on a query, prefixed with `aws container logs:`, and have the same fixes.
 
+### Enabling or deleting a connection fails
+
+Enabling a connection in **Integrations** runs the same checks as **Connect**, so any message from the Connect table can appear. Two more can:
+
+| Message | What to do |
+|---|---|
+| `this aws_container_logs connection's cluster now resolves to <cloud>; connect it again from the cluster's Logs tab` | The cluster no longer runs on EKS. Connect its logs again from its Logs tab. |
+| `integrations: a cloud logs connection can't be deleted; disable it instead` | Disable the connection in **Integrations**. |
+
 ---
 
 ## Notes
 
 - No credential is stored for this source. Queries run as the AWS account already connected in NudgeBee.
 - Each query reads only the cluster's own log group, `/aws/containerinsights/<cluster name>/application`, in the cluster's region.
-- One connection per cluster. Its name and cluster cannot be changed. You can change whether it is the cluster's default log provider.
-- Connect records which EKS cluster it connected. If the cluster's agent later reports a different cluster, queries stop until you delete the connection and connect again.
-- Turning the feature off hides the Connect offer. Clusters already connected keep reading their logs.
+- One connection per cluster. Its name and cluster cannot be changed. You can change whether it is the cluster's default log provider, and disable or enable it, but not delete it.
+- Connect records which EKS cluster it connected. If the cluster's agent later reports a different cluster, queries stop until you disable the connection and enable it again.
+- Turning the feature off hides the Connect offer and stops new automatic connections. Clusters already connected keep reading their logs.
 
 ---
 
