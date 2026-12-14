@@ -794,6 +794,7 @@ Use this diagnostic playbook if your Helm deployment encounters errors or pods f
 | **`[ERROR] Unknown key '…' found in nudgebee_secret`** | A key the chart doesn't accept | Fix the name, or move it to `additional_env_vars` — see [Allowed keys](#allowed-nudgebee_secret-keys) |
 | **`[ERROR] NUDGEBEE_ENCRYPTION_KEY is required`** | The key is empty or still `__REPLACE__` | Fresh install: `openssl rand -hex 32`. Upgrading from the old default: see [Upgrade](./upgrade.md#encryption-key) |
 | **`error pinging postgres: lookup postgres`** | Incorrect DB hostname or bundled vs external mismatch | Check `nudgebee_secret.APP_DATABASE_URL`<br/>Bundled: `postgresql:5432`<br/>External: Verify RDS / Cloud SQL endpoint |
+| **`disk type cannot be used by … machine type`** (database pods stuck in `Init` or `ContainerCreating`) | The default StorageClass creates a disk the node's machine type doesn't support, for example `pd-standard` on Google Cloud N4 | Set `global.storageClass` to a class the nodes support. See [Volumes fail to attach on Google Cloud](#gcp-disk-type) |
 | **RabbitMQ connection refused / CrashLoop** | RabbitMQ broker not ready or bad AMQP credentials | Check: `kubectl logs statefulset/rabbitmq -n nudgebee`<br/>Verify `RABBIT_MQ_HOST: "rabbitmq"` and port `5672` |
 | **Enterprise features or the bootstrap login are missing** | The license failed to load (invalid, or already expired at startup). The server then runs without Enterprise entitlements: the bootstrap login and first-run admin creation stay off until a valid license is loaded | `kubectl logs -n nudgebee deploy/services-server \| grep -i license` — look for `license: load failed` |
 | **502 Bad Gateway / WebSocket Disconnects** | Ingress missing WebSocket upgrade or timeout annotations | Add `nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"` to Ingress manifest |
@@ -881,6 +882,46 @@ services-server:
       cpu: "2"
       memory: "4Gi"
 ```
+
+#### 6. Volumes Fail to Attach on Google Cloud {#gcp-disk-type}
+PostgreSQL, Redis, RabbitMQ and Qdrant stay in `Init` or `ContainerCreating`, and their events show:
+```text
+pd-standard disk type cannot be used by n4-standard-4 machine type
+```
+
+Some Google Cloud machine types, such as N4, don't support Persistent Disk and need Hyperdisk. The cluster's default StorageClass may still create Persistent Disks. This was seen on OpenShift Dedicated with N4 workers.
+
+**Diagnose:**
+```shell
+kubectl get events -n nudgebee --field-selector reason=FailedAttachVolume
+kubectl get storageclass -o custom-columns=NAME:.metadata.name,TYPE:.parameters.type
+```
+
+**Resolution:**
+1. Create a Hyperdisk StorageClass:
+   ```yaml
+   apiVersion: storage.k8s.io/v1
+   kind: StorageClass
+   metadata:
+     name: hyperdisk
+   provisioner: pd.csi.storage.gke.io
+   parameters:
+     type: hyperdisk-balanced
+   volumeBindingMode: WaitForFirstConsumer
+   allowVolumeExpansion: true
+   reclaimPolicy: Delete
+   ```
+2. Remove the failed install. A volume's StorageClass can't be changed after it is created, so delete the claims too. **Only do this on a first install that never started: it deletes the volumes.**
+   ```shell
+   helm uninstall nudgebee -n nudgebee
+   kubectl delete pvc -n nudgebee data-postgresql-0 data-rabbitmq-0 \
+     redis-data-redis-master-0 storage-nudgebee-qdrant-server-0
+   ```
+3. Install again with the new class:
+   ```yaml
+   global:
+     storageClass: hyperdisk
+   ```
 
 ---
 
