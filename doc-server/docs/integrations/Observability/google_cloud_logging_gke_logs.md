@@ -31,16 +31,25 @@ To connect a cluster right away, use its Logs tab.
 
 1. Open the cluster and go to **Monitoring** > **Query Log**.
 2. When the cluster qualifies, a banner says **Cloud Logging has this cluster's pod logs** and names the connected GCP account. Click **Connect**.
+
+   ![The Connect banner on a cluster's Logs tab](../../../static/img/google_cloud_logging_gke_logs_connect.png)
+
 3. NudgeBee reads one pod log entry from the last hour to check that this cluster's pod logs reach Cloud Logging, then adds the connection. Only entries that belong to a namespace count, so the log lines GKE's own node agents write do not. If the cluster already has a log source, that source stays the default and Cloud Logging is added beside it. If it has none, Cloud Logging becomes the default.
 4. To read the logs, pick **Google Cloud Logging** in the **Log Provider** menu.
 
+   ![Google Cloud Logging in the Log Provider menu](../../../static/img/google_cloud_logging_gke_logs_provider.png)
+
 Connections are listed in **Integrations** under **Google Cloud Logging**, one per cluster. There you can disable or enable a connection and change whether it is the cluster's default log provider. There is no form to add one, and a connection can't be deleted: disable it instead.
+
+![A cluster's Google Cloud Logging connection in Integrations](../../../static/img/google_cloud_logging_gke_logs_integrations.png)
 
 ---
 
 ## What Gets Connected
 
 Logs only. NudgeBee builds the Cloud Logging filter from your filters, runs it through the GCP account, and shows the query above the results. Only container entries that belong to a namespace are read.
+
+![Pod logs from Cloud Logging, filtered by namespace and container](../../../static/img/google_cloud_logging_gke_logs_query.png)
 
 | Capability | Supported | Notes |
 |---|---|---|
