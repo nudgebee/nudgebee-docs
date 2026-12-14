@@ -6,7 +6,7 @@ keywords: [start instance, stop instance, reboot, restart cloud sql, pause azure
 
 # Resource Actions
 
-You can start, stop and restart some cloud resources directly from their service tab. Actions need **write access** to the account, and the account must not be in AWS **Read-Only** mode (see [Access modes](./access-modes-and-real-time-events.md)). The actions offered depend on the resource's current state.
+You can start, stop and restart some cloud resources directly from their service tab. Actions need **write access** to the account, and the AWS account must allow changes: **Allow changes** on for an account connected with CloudFormation, or not in **Read-Only** mode for one connected with a role ARN or keys (see [Access modes](./access-modes-and-real-time-events.md)). When it doesn't, the actions are disabled and say why. The actions offered depend on the resource's current state.
 
 | Resource | Actions |
 |---|---|
@@ -29,7 +29,7 @@ Each resource's **Action History** tab lists the actions run on it from NudgeBee
 
 ## Permissions in the cloud
 
-NudgeBee runs these actions with the access you granted when connecting the account. On AWS that is the **Standard** access mode; the actions it needs are listed in [Standard access mode with a manual role](./AWS.md#standard-access-mode-with-a-manual-role).
+NudgeBee runs these actions with the access you granted when connecting the account. On AWS that is the change role an account connected with CloudFormation gets from **Allow changes**, or the **Standard** access mode for one connected with a role ARN or keys. The actions a manual role needs are listed in [Standard access mode with a manual role](./AWS.md#standard-access-mode-with-a-manual-role).
 
 ## Related
 

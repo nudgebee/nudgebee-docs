@@ -67,8 +67,8 @@ Open **Admin → Integrations → Kubernetes & Cloud → AWS → Add AWS Account
 
 * **Display Name** (required) — a friendly name to identify this account in NudgeBee (e.g. `aws-production`).
 * **Account Type** — **Production** or **Non-production**. Production accounts score alerts at full weight in triage. It also drives the **Production** / **Non-production** (Environment) filter on Optimize views.
-* **Access Mode** — choose **Standard** (read + write, allows NudgeBee to create CloudWatch alarms and apply recommendations) or **Read-Only** (monitoring only).
-* **Enable SSM Parameter Store access** (CloudFormation method) — lets NudgeBee read SSM parameter values. Only enable this if your parameters do not contain secrets.
+* **Allow changes** (CloudFormation method) — off by default. Off connects the account through a read-only role. On also creates a separate change role that NudgeBee uses only for changes a person asks for or approves. The same tab offers **Automatic ECS alarms**, **Real-time events** and **SSM Parameter Store access**. See [AWS access](./access-modes-and-real-time-events.md#aws-access).
+* **Access Mode** (IAM Role ARN and Access Keys methods) — choose **Standard** (read + write, allows NudgeBee to create CloudWatch alarms and apply recommendations) or **Read-Only** (monitoring only).
 * **AWS Regions (optional)** (IAM Role ARN and Access Keys methods) — a comma-separated list of region codes, for example `ap-southeast-2, us-east-1`. Leave it blank and NudgeBee discovers the account's regions on its own. Fill it in only when the role or user is restricted to specific regions — see [Restricting the role to specific regions](#restricting-the-role-to-specific-regions).
 
 ---
@@ -80,8 +80,9 @@ This method uses an AWS CloudFormation stack to create the required IAM role aut
 ![The CloudFormation connection method in the Add AWS Account form](./img/aws-cloudformation.png)
 
 1. **Give the account a name** — enter a **Display Name**.
-2. **Click "Connect via AWS Console"** — you are redirected to the AWS CloudFormation console in a new tab with the template pre-loaded. **Do not change any pre-filled values.** Acknowledge that the stack may create IAM resources and click **Create stack**.
-3. **Wait for auto-detection** — once the CloudFormation stack reaches `CREATE_COMPLETE`, the account is detected and registered automatically. There is no need to copy a Role ARN back into NudgeBee.
+2. **Choose what NudgeBee may do** — leave **Allow changes** off for read-only access, or turn it on to let NudgeBee make changes you ask for or approve. You can change this later with **Update Permissions**.
+3. **Click "Connect via AWS Console"** — you are redirected to the AWS CloudFormation console in a new tab with the template pre-loaded. **Do not change any pre-filled values.** Acknowledge that the stack may create IAM resources and click **Create stack**.
+4. **Wait for auto-detection** — once the CloudFormation stack reaches `CREATE_COMPLETE`, the account is detected and registered automatically. There is no need to copy a Role ARN back into NudgeBee.
 
 In the AWS Console, the **Quick create stack** page opens with the NudgeBee template and stack name pre-filled. Leave the values unchanged, acknowledge the IAM capabilities at the bottom, and click **Create stack**.
 
@@ -630,9 +631,9 @@ condition. The **AWS Regions** list is required in both cases.
 
 **Standard** mode lets NudgeBee create CloudWatch alarms and apply
 recommendations. These are the write actions NudgeBee uses for that; add them to
-your role only if you want those features. The CloudFormation template grants
-the same set, except the RDS cluster start/stop actions, which only the
-collector uses today:
+your role only if you want those features. With the CloudFormation template,
+these permissions sit on the separate change role that **Allow changes** creates,
+not on the role NudgeBee reads with:
 
 | Feature | Actions |
 |---|---|
@@ -652,7 +653,7 @@ ECS, Lambda, load balancers, SQS and SNS. On a self-hosted install they are sent
 the SQS queue configured for your deployment, in **your own AWS account**, and read
 by the collector running in your cluster; the events do not leave your account.
 
-Accounts onboarded with the CloudFormation template in **Standard** mode get these rules automatically. For accounts that don't have them — Read-Only accounts or accounts connected with a manually created role —
+Accounts onboarded with the CloudFormation template get these rules automatically when **Real-time events** is on, or, on an older template, in **Standard** mode. For accounts that don't have them — accounts with **Real-time events** off, Read-Only accounts on an older template, or accounts connected with a manually created role —
 open **Admin → Integrations → Kubernetes & Cloud → AWS**, choose **Connect EventBridge** in the account's
 row menu and deploy the EventBridge stack it offers. That stack creates only the
 EventBridge resources. Without it NudgeBee learns about changes on its daily sync.
@@ -662,8 +663,8 @@ daily sync and by **Sync Now**.
 See [Access Modes & Real-Time Events](./access-modes-and-real-time-events.md) for the
 **Real-Time Events** status values.
 
-To change the access mode of an account connected with the CloudFormation template,
-use **Update Permissions** in the account's row menu.
+To turn changes on or off for an account connected with the CloudFormation template, or to move it to the latest template,
+use **Update Permissions** in the account's row menu — see [Turning changes on or off later](./access-modes-and-real-time-events.md#turning-changes-on-or-off-later).
 
 ---
 
