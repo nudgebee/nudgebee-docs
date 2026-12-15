@@ -4,11 +4,60 @@
 
 To connect your GCP account, you must first enable the required APIs, create a **Service Account** in Google Cloud, and grant it the necessary permissions. NudgeBee then onboards your projects through a short three-step wizard.
 
-The **Add GCP Account** wizard has three steps — **Service Account → Projects → Billing**. You paste the service account JSON key in step 1; NudgeBee then discovers the projects that account can access, and you configure the BigQuery billing export in the last step. There is a built-in **Setup Guide — How to create a GCP service account** in the form if you need it.
+The **Add GCP Account** wizard has three steps — **Service Account → Projects → Billing**. In step 1 you give NudgeBee a service account, either without a key (recommended, see [Connect without a key](#connect-without-a-key)) or by pasting its JSON key; NudgeBee then discovers the projects that account can access, and you configure the BigQuery billing export in the last step. There is a built-in **Setup Guide — How to create a GCP service account** in the form if you need it.
 
 ![Step 1 of the Add GCP Account wizard — entering a Display Name and pasting the Service Account Key (JSON), with the Service Account, Projects, and Billing steps shown at the top](./img/gcp-add-account.png)
 
+### Connect without a key
+
+With **Keyless**, you let NudgeBee's own service account act as yours through short-lived tokens. No key is created or stored. If the form does not show a **Keyless** option, your NudgeBee installation is not set up for it: [connect with a JSON key](#prerequisites) instead.
+
+1. In NudgeBee, open **Add GCP Account** and select **Keyless (recommended)**. Copy the two values it shows: **Grant this account** (NudgeBee's service account) and **Description marker** (`nudgebee-tenant:` followed by your tenant ID).
+2. Create a service account with the marker in its description, give it the read roles, and let NudgeBee use it:
+
+```bash
+export PROJECT_ID="<PROJECT_ID>"
+export NUDGEBEE_SA="<GRANT_THIS_ACCOUNT>"
+export MARKER="<DESCRIPTION_MARKER>"
+export READER="nudgebee-reader@${PROJECT_ID}.iam.gserviceaccount.com"
+
+gcloud services enable iam.googleapis.com --project="$PROJECT_ID"
+
+gcloud iam service-accounts create nudgebee-reader \
+  --project="$PROJECT_ID" --description="$MARKER"
+
+for ROLE in roles/viewer roles/monitoring.viewer roles/logging.viewer \
+  roles/bigquery.dataViewer roles/bigquery.jobUser roles/recommender.viewer \
+  roles/serviceusage.serviceUsageConsumer; do
+  gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+    --member="serviceAccount:$READER" --role="$ROLE"
+done
+
+# On the service account itself
+gcloud iam service-accounts add-iam-policy-binding "$READER" \
+  --project="$PROJECT_ID" \
+  --member="serviceAccount:$NUDGEBEE_SA" \
+  --role="roles/iam.serviceAccountTokenCreator"
+```
+
+3. Enable the [APIs for the services you use](#1-enable-required-gcp-apis).
+4. Back in the form, paste the service account's email and continue with [Step 2 — Select Projects](#step-2--select-projects).
+
+The service account must be able to read itself, because NudgeBee checks the marker before every use. **Viewer** on its own project covers this; otherwise grant it **Service Account Viewer** (`roles/iam.serviceAccountViewer`) on itself. New grants can take a few minutes to work.
+
+:::note
+Anyone who can edit this service account's description can let another NudgeBee tenant use it, if they also know that tenant's ID. Keep the permission to edit it limited to your IAM admins.
+:::
+
+**Switch an existing account from a key:** add the marker and the Token Creator grant to the service account the account already uses, then choose **Update Credentials → Keyless** from the account's three-dots menu. Account history is kept. The old key keeps working in Google Cloud until you delete it under **IAM & Admin → Service Accounts → Keys**.
+
+**Stop access:** remove the Token Creator grant, or the marker. Access can continue for up to about 70 minutes, while a token that was already issued expires. To stop it sooner, also remove the service account's roles on the project.
+
+`gsutil` commands are not available on keyless accounts; use `gcloud storage`.
+
 ### Prerequisites
+
+These steps connect with a JSON key.
 
 #### Option A: Using `gcloud` CLI
 
@@ -105,7 +154,7 @@ This is required for cost data. Enable it in the GCP Console:
 
 ### Step 1 — Service Account
 
-Enter a **Display Name** and paste the entire **Service Account Key (JSON)** you downloaded for the service account. Click **Check Permissions** to validate the key, then **Next**.
+For **Keyless**, enter a **Display Name** and your service account's email. For **JSON key**, enter a **Display Name** and paste the entire **Service Account Key (JSON)** you downloaded for the service account. Click **Check Permissions** to validate the key, then **Next**.
 
 * **Display Name** — a friendly name for this integration (e.g. `GCP Production Account`).
 * **Production** / **Non-production** — the account type. Production accounts score alerts at full weight in triage. It also drives the **Production** / **Non-production** (Environment) filter on Optimize views.
@@ -240,7 +289,13 @@ gcloud projects add-iam-policy-binding $PROJECT_ID \
 
 ---
 
-### 2. `0 Projects Discovered` in Step 2
+### 2. `... can't be used by this tenant` (Keyless)
+NudgeBee shows the same message for every cause. Check that:
+- NudgeBee's service account has **Service Account Token Creator** on your service account.
+- The description contains the whole marker, `nudgebee-tenant:<your tenant ID>`, separated from other text by a space.
+- The service account can read itself, and the IAM API is enabled in its project.
+
+### 3. `0 Projects Discovered` in Step 2
 * **Symptom**: Step 1 succeeds, but no projects appear in the Projects selection list.
 * **Root Cause**: The Service Account has not been granted `roles/viewer` or `roles/browser` at the Project or Google Cloud Organization / Folder level.
 * **Remediation**:
@@ -253,7 +308,7 @@ gcloud projects add-iam-policy-binding $PROJECT_ID \
 
 ---
 
-### 3. Missing Spends Data (`BigQuery Dataset Not Found / Access Denied`)
+### 4. Missing Spends Data (`BigQuery Dataset Not Found / Access Denied`)
 * **Symptom**: GCP resources are discovered, but the Spends chart shows `$0`.
 * **Root Causes**:
   * Cloud Billing Export to BigQuery has not been enabled in the Google Cloud Billing console.
