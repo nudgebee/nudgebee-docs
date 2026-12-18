@@ -15,7 +15,7 @@ Each node card shows:
 - **Icon** — the vendor or language logo, for example PostgreSQL, Redis, Kafka, Go or Java, when NudgeBee can tell; otherwise an icon for the type.
 - **Name** — the resource's name.
 - **Type line** — the node's type, for example *Workload* or *ComputeInstance*, sometimes with a role such as *Database*, *Cache* or *Session store* — what the resource acts as, not just what kind of resource it is. See [Node Roles](#node-roles).
-- **Account line** — the account it belongs to, and its namespace for a Kubernetes resource. A resource you declared by hand outside any connected account reads *Not in a connected account*.
+- **Integration line** — the integration it belongs to, and its namespace for a Kubernetes resource. A resource you declared by hand outside any connected integration reads *Not in a connected integration*.
 
 The border is **blue** for workloads and **green** for everything else.
 
@@ -44,7 +44,7 @@ Kubernetes resources have more tabs:
 
 ## Self-hosted VMs
 
-Each VM scanned through a Self-Hosted (VM) account is a `ComputeInstance` node with the sub-type `SelfHostedVM` and a server icon, owned by that account. It shows in the **Account** filter under **SELFHOSTED**, and its **Labels** carry what the scan found:
+Each VM scanned through a Self-Hosted (VM) account is a `ComputeInstance` node with the sub-type `SelfHostedVM` and a server icon, owned by that account. It shows in the **Integration** filter under **SELFHOSTED**, and its **Labels** carry what the scan found:
 
 | Label | What it is |
 |:---|:---|
@@ -57,7 +57,7 @@ Each VM scanned through a Self-Hosted (VM) account is a `ComputeInstance` node w
 
 A `cloud_identified` VM and the cloud instance node for it are the **same machine**, joined by `SAME_AS`. The graph treats them as one:
 
-- A walk from either node starts from both. Picking the VM in **Node** at Level 1 shows its cloud instance and what runs on that instance, such as a Kubernetes node.
+- A walk from either node starts from both. Picking the VM in **Node** at 1 hop shows its cloud instance and what runs on that instance, such as a Kubernetes node.
 - A blast radius started from either node lists the same dependents, and neither is listed as a dependent of the other.
 - The cloud instance node keeps only what its cloud account reports. The scan data is on the VM node, one hop away.
 
