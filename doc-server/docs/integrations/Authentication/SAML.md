@@ -174,10 +174,10 @@ What the key variable accepts:
 - Indented values and Windows line endings, both of which a YAML block or a secret manager can introduce.
 - **Not** a passphrase-protected key, and **not** a key collapsed onto one line with `\n` written out as two characters. Both are common when a key is pasted into a values file, and both are refused with the variable named.
 
-Restart the application, then confirm signing is active:
+Restart the application, then confirm signing is active with a tenant admin's API token (see [Health Check](#health-check)):
 
 ```bash
-curl -s https://app.yourdomain.com/api/auth/saml/health | grep -o '"requestSigning":{[^}]*}'
+curl -s -H "Authorization: Bearer $NB_API_TOKEN" https://app.yourdomain.com/api/auth/saml/health | grep -o '"requestSigning":{[^}]*}'
 ```
 
 A key NudgeBee cannot read disables SAML rather than quietly sending unsigned requests, because an unsigned request is exactly what your IdP is rejecting. The health endpoint names the offending variable in that case, and also reports when `SAML_SP_CERT` does not belong to `SAML_SP_PRIVATE_KEY` — a mismatched pair signs successfully here while your IdP rejects every request it cannot verify.
@@ -274,10 +274,10 @@ Set it to your IdP's Single Logout endpoint:
 SAML_LOGOUT_URL="https://adfs.yourdomain.com/adfs/ls/"
 ```
 
-Restart the application, then confirm Single Logout is active:
+Restart the application, then confirm Single Logout is active with a tenant admin's API token (see [Health Check](#health-check)):
 
 ```bash
-curl -s https://app.yourdomain.com/api/auth/saml/health | grep -o '"singleLogout":{[^}]*}'
+curl -s -H "Authorization: Bearer $NB_API_TOKEN" https://app.yourdomain.com/api/auth/saml/health | grep -o '"singleLogout":{[^}]*}'
 ```
 
 Users who signed in before you set the variable are logged out of NudgeBee only, until they next sign in.
@@ -310,7 +310,7 @@ If your IdP can import a Service Provider from a URL, point it at the metadata U
 | `/api/auth/saml/login` | GET | Initiates the SAML login flow (SP-initiated SSO) |
 | `/api/auth/saml/acs` | POST | Assertion Consumer Service — receives the SAML response from the IdP |
 | `/api/auth/saml/metadata` | GET | Service Provider metadata for import into your IdP |
-| `/api/auth/saml/health` | GET | Returns SAML configuration status and certificate health |
+| `/api/auth/saml/health` | GET | Returns SAML status to anyone, and the full configuration and certificate report to tenant admins and super admins |
 | `/api/auth/saml/logout` | POST, GET | Starts [Single Logout](#single-logout) from the NudgeBee Logout button. Does nothing unless `SAML_LOGOUT_URL` is set |
 | `/api/auth/saml/slo` | GET, POST | Single Logout endpoint: receives the IdP's logout response, and logout requests the IdP starts |
 
@@ -411,7 +411,21 @@ NudgeBee provides a health check endpoint to monitor your SAML configuration and
 GET /api/auth/saml/health
 ```
 
-**Response:**
+Anyone can call it, so an uptime monitor needs no credentials. Without a tenant admin or super admin session, the answer is the status alone:
+
+```json
+{ "enabled": true, "status": "healthy" }
+```
+
+To get the full report from a script, send an [API token](../../features/api-tokens.md) created by a tenant admin, of type **Platform** or **All access**:
+
+```bash
+curl -s -H "Authorization: Bearer $NB_API_TOKEN" https://app.yourdomain.com/api/auth/saml/health
+```
+
+Opening the URL in a browser where you are signed in to NudgeBee as a tenant admin works too.
+
+**Full response:**
 
 ```json
 {
@@ -452,6 +466,7 @@ GET /api/auth/saml/health
 `singleLogout.enabled` and `config.forceAuthn` are `false` unless `SAML_LOGOUT_URL` and `SAML_FORCE_AUTHN` are set. Single Logout configured without a signing key raises the status to `warning`, because most IdPs refuse an unsigned logout request.
 
 **Status values:**
+- `disabled` — SAML is not configured.
 - `healthy` — Certificate is valid with more than 30 days remaining.
 - `warning` — Certificate expires within 30 days, or Single Logout is configured without a signing key.
 - `error` — Certificate has expired, or a configured signing key cannot be read. SAML login will fail.
