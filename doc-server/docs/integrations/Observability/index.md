@@ -30,7 +30,7 @@ NudgeBee reads telemetry from the platforms below. Connect any combination — f
 |----------|------------------------|-------------|
 | Prometheus | Metrics | [Connect Prometheus metrics](../../installation/agent/connect/metrics.md) |
 | Grafana Loki | Logs | [Connect Loki](../../installation/agent/connect/logging/loki.md) |
-| Elasticsearch / ELK | Logs | [Connect ELK](../../installation/agent/connect/logging/elk.md) |
+| Elasticsearch / OpenSearch (ELK) | Metrics, logs, traces | [Elasticsearch](./elasticsearch.md) — connect directly; or logs [via the agent](../../installation/agent/connect/logging/elk.md) |
 | SigNoz | Logs, metrics, alert rules | [SigNoz](./signoz.md) — connect directly; or logs [via the agent](../../installation/agent/connect/logging/signoz.md) |
 | OpenTelemetry (Otel) | Traces | [OTel ClickHouse](../../installation/agent/connect/tracing/clickhouse-tracing.md) — created and managed by the agent |
 | Datadog | Metrics, logs, traces | [Datadog](./datadog.md) |
@@ -68,8 +68,8 @@ Observability sources supply telemetry; alerts reach NudgeBee separately, throug
 
 - [Prometheus Alertmanager](../../installation/agent/connect/alertmanager.md) — forward alerts from kube-prometheus-stack, operator-managed, plain or external Alertmanagers
 - [Datadog](../Webhooks/datadog_webhook.md), [Dynatrace](../Webhooks/dynatrace_webhook.md), [New Relic](../Webhooks/newrelic_webhook.md), [SolarWinds](../Webhooks/solarwinds_webhook.md), [GCP Cloud Monitoring](../Webhooks/gcp_monitoring_webhook.md), [ServiceNow](../Webhooks/servicenow_webhook.md) and [PagerDuty](../Webhooks/pagerduty_webhook.md) webhooks
-- [CubeAPM](../Webhooks/cubeapm_webhook.md) webhook
-- Azure Monitor, Grafana, Elasticsearch and Zenduty webhooks — see the [webhooks overview](../Webhooks/)
+- [CubeAPM](../Webhooks/cubeapm_webhook.md) and [Elasticsearch / Kibana](../Webhooks/elasticsearch_webhook.md) webhooks
+- Azure Monitor, Grafana and Zenduty webhooks — see the [webhooks overview](../Webhooks/)
 
 ---
 
