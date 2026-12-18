@@ -114,8 +114,8 @@ The NudgeBee server relies on core backend services. You can run them bundled in
 | Component | Required? | What It Does & Why It's Needed | Bring Your Own (BYO)? |
 |---|---|---|---|
 | **PostgreSQL** | **Required** | Primary datastore — stores cluster workloads, workflow states, alert rules, user metadata, and configuration. **Queries and backend services fail immediately without it.** | **Yes** (e.g. AWS RDS, Azure Database for PG, Cloud SQL) |
-| **RabbitMQ** | **Required** | Message bus connecting internal backend workers. **The backend will not bootstrap its event and triage consumers without it.** | **Yes** (e.g. Amazon MQ or self-managed cluster) |
-| **Redis** | **Optional** | Caching layer for session state and fast query caching. **Falls back to in-memory cache if omitted** (fine for trials, Redis recommended for production). | **Yes** (e.g. AWS ElastiCache, Azure Redis) |
+| **RabbitMQ** | **Required** | Message bus connecting internal backend workers. **The backend will not bootstrap its event and triage consumers without it.** | **Yes**, if it accepts plain AMQP (a TLS-only broker such as Amazon MQ for RabbitMQ doesn't work) |
+| **Redis** | **Optional** | Caching layer for session state and fast query caching. **Falls back to in-memory cache if omitted** (fine for trials, Redis recommended for production). | **Yes**, if it accepts connections without TLS |
 | **Qdrant** | **Conditional** | Vector database for Semantic Knowledge Graph embeddings and RAG retrieval. Needed when AI troubleshooting is enabled. | **Yes** (Bundled subchart or external Qdrant) |
 | **Temporal** | **Required** (on by default) | Durable execution engine for automations and Auto Optimize. `workflow-server` doesn't start without it. It stores its data in PostgreSQL (`temporal` and `temporal_visibility` databases). | **Yes** (Bundled subchart or external Temporal cluster) |
 
@@ -756,7 +756,12 @@ For external **RabbitMQ** set `rabbitmq.enabled: false` and `RABBIT_MQ_HOST`, `R
 
 ### Change the default passwords
 
-The bundled PostgreSQL, RabbitMQ, Redis and Temporal all default to the password `password`. Change them on a fresh install with `POSTGRES_PASSWORD`, `RABBIT_MQ_PASSWORD`, `REDIS_USER_PASSWORD` and `TEMPORAL_DB_PASSWORD` under `nudgebee_secret`. If you change the PostgreSQL password, update `APP_DATABASE_URL` and `TEMPORAL_DB_PASSWORD` to match.
+From 1.17.0, a fresh `helm install` generates the passwords of the bundled PostgreSQL, RabbitMQ and Redis, and Temporal uses the PostgreSQL one. You don't need to set them. Two kinds of install still use the old default, `password`:
+
+- **Installed before 1.17.0** without setting them. Upgrades keep the existing password.
+- **Rendered offline** (Argo CD, `helm template`) without setting them, because the chart can't read the cluster to keep a generated value.
+
+For these, set `POSTGRES_PASSWORD`, `RABBIT_MQ_PASSWORD` and `REDIS_USER_PASSWORD` under `nudgebee_secret`. `APP_DATABASE_URL` and Temporal's login follow `POSTGRES_PASSWORD` unless you set them yourself. On an existing install, also change the password inside PostgreSQL and RabbitMQ: see the [Production checklist](./production.md#sign-in-and-secrets).
 
 ### Allowed `nudgebee_secret` keys
 
