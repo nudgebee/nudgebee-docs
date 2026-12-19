@@ -103,6 +103,7 @@ A default install can already act on workloads: delete and evict pods, exec into
 | `runner.scannerAutoCopyPullSecrets` | bool | `false` | Lets an image scan copy the scanned pod's `imagePullSecrets` into the release namespace, where the scan Job runs, so private images can be pulled. Grants `get` on Secrets in every namespace, and create, update, patch and delete in the release namespace. The copies are owned by that Job and go away with it. While it is off the agent never reads a registry credential, and private images are scannable only while a copy of the image is still on the node. `readOnly` forces it off. |
 | `runner.helmReleaseDiscovery` | bool | `false` | Lets the agent list Helm releases for the upgrade **Helm Compatibility** check. See [Helm release discovery](#helm-release-discovery). |
 | `runner.customClusterRoleRules` | list | `[]` | Extra rules appended to the runner ClusterRole. |
+| `runner.scopedIdentities` | list | `[]` | Service accounts an automation step can run as instead of the agent, each with only the RBAC rules you list (or a service account you manage, with `existingServiceAccount`). Agent 0.1.33 or later. See [Narrower Access for a Step](../../../features/workflow-builder/scoped-credentials.md#kubernetes-run-a-step-as-a-scoped-identity). |
 | `runnerServiceAccount.imagePullSecrets` | list | `[]` | Pull secrets attached to the runner ServiceAccount. |
 | `automountServiceAccountToken` | bool | `true` | Mount the ServiceAccount token in agent pods. |
 
