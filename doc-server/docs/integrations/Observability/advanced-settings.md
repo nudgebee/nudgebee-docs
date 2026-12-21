@@ -35,7 +35,7 @@ Which cards appear depends on the provider:
 
 | Card | Shown for |
 |---|---|
-| Default Log Filters | Elasticsearch, Loki, SigNoz, Apache Pinot, OpenObserve, CubeAPM, Splunk Enterprise, Datadog, Dynatrace |
+| Default Log Filters | Elasticsearch, Loki, Apache Pinot, OpenObserve, CubeAPM, Splunk Enterprise, Dynatrace, Site24x7. Also SigNoz and Datadog, where a filter [stops the account's log queries](#what-a-limited-account-can-run) |
 | Default Trace Filters, Trace Label Mapping | OTel ClickHouse, Jaeger, Grafana Tempo, Elasticsearch, OpenObserve, CubeAPM, Splunk Enterprise, Datadog, Dynatrace, Chronosphere, New Relic, SolarWinds, Azure Application Insights |
 | Log Label Mapping | Every integration NudgeBee reads logs from |
 
@@ -49,7 +49,7 @@ Elasticsearch integrations also have a **Per-Account Index** card here. It maps 
 
 ![The Default Log Filters and Default Trace Filters cards in Advanced Settings](../../../static/img/integrations/advanced-default-filters.png)
 
-A default log filter is a condition NudgeBee adds to every log query it **builds from filters** for the selected account. That covers searches from the Logs tab's query builder, log evidence on events, and the filtered log searches nubi runs while it investigates. The typical case is a central log backend that holds several clusters: give each account a filter such as `cluster_id = prod-eu`, so it only ever sees its own cluster.
+A default log filter limits the selected account to its own logs on that integration. NudgeBee adds the condition to every log query for the account: searches from the **Logs** tab, log evidence on events, and the log searches nubi runs while it investigates. The typical case is a central log backend that holds several clusters: give each account a filter such as `cluster_id = prod-eu`, so it only ever sees its own cluster.
 
 1. In **Default Log Filters (Optional)**, choose the **Account**.
 2. Under **ALWAYS APPLY**, pick or type a **Column**, and enter a **Value**.
@@ -63,14 +63,26 @@ Keep in mind:
 
 - **Equality only.** Each row matches `column = value`. There are no "not equal", "contains", or wildcard filters here.
 - **Elasticsearch matches exact terms.** An equality filter on Elasticsearch is a term query. On a field mapped as `text`, such as `message`, an exact value only matches through its `.keyword` subfield, for example `message.keyword`. Fields that are already keywords, such as Fluent Bit's `kubernetes.namespace_name`, need no suffix. The **Column** list offers `.keyword` only where it exists.
-- **Value suggestions are not filtered.** The value dropdowns in the Logs query builder can still offer values from outside the filter.
+- **One value per column.** Someone searching as this account can't change or exclude the filtered column. A search that tries is refused, and the message names the filter.
+- **Value suggestions stay within the filter.** The **Logs** query builder suggests values only from the account's own logs. Loki, SolarWinds, and Splunk Enterprise support this. On other providers it makes no suggestions, so type the value and press **Enter**.
 
-:::caution Queries in the provider's own language are not filtered
-A query written in the provider's own language runs exactly as written. The default log filter is not added to it, and unlike a [default trace filter](#default-trace-filters), NudgeBee does not refuse it either. That applies to:
-- queries you type in the Logs **Code** tab;
-- queries nubi or an event action sends in the provider's own query language.
+### What a Limited Account Can Run
 
-On **Datadog**, the Logs tab only has a **Code** mode, so its queries are never filtered. Do not rely on a default log filter as the only thing keeping one account's logs away from another.
+Once an account has a default log filter, NudgeBee runs only queries it builds itself, because it can't add the filter to a query written in the provider's own language.
+
+| Where | What happens |
+|---|---|
+| **Logs** tab | Only the **Builder** is offered, with a note saying why. **Code** and **AI** are hidden. The query that ran is still shown. |
+| Links to a **Code** search | The search can't be opened. Build it again with filters. |
+| nubi | Its filtered log searches work. A query in the provider's own language is refused. |
+| **Dashboards** | A log panel holds a typed query, so it shows an error for this account. |
+| **Automations** | The [Query Logs](../../features/workflow-builder/observability-tasks.md) task takes a typed query, so it fails for this account. |
+| **[Log Groups](../../features/Kubernetes/logs-traces-service-map.md#log-groups)** | Not available for this account. |
+
+An Elasticsearch account with its own log index on the **Per-Account Index** card is limited in the same way: it can read only that index.
+
+:::caution SigNoz and Datadog
+NudgeBee can't apply the filter reliably to log queries on these providers. If an account has a default log filter there, **all** its log queries on that integration are refused, instead of running without the filter. Remove the filter if the account may see the whole backend. If it may not, give it its own backend or use another provider.
 :::
 
 ---
@@ -161,6 +173,9 @@ Without a mapping, an Elasticsearch filter on a concept such as `pod` checks eve
 | Cards say *Run Test Connection to …* | The connection has not been tested since the form opened, or since a connection field changed | Click **Test Connection** |
 | *Select an account to apply these filters* (or *mappings*) | A card has rows but no account | Choose the **Account**, or remove the card |
 | Every log query for an account returns nothing | A default log filter uses a column or value that does not exist in that account's logs | Click **Validate columns**. On Elasticsearch, check whether the field needs `.keyword`. |
+| *This account can only query with the builder* | The account has a default log filter or its own Elasticsearch index, and the query was typed | Build the search with filters in the **Builder** |
+| Every log query for an account is refused on SigNoz or Datadog | The account has a default log filter, which these providers can't apply | Remove the filter, if the account may see the whole backend |
+| *… that restrict it differently, and either could serve it* | The account is linked to two integrations of the same type with different filters | Give both the same filter for the account, or remove the account from one |
 | The Traces screen is empty for one account only | A default trace filter excludes everything | Check the filter value against a trace from that account, and remove the filter to confirm |
 | nubi or a workflow reports that a *raw provider query cannot be scoped* | The account has a default trace filter, and the query was provider-native | Query with the trace builder instead, or remove the filter if the account should see the whole backend |
 | A log filter on `pod` or `namespace` finds nothing, but the logs exist | The concept resolves to a field your backend does not use | Open **Mapping in effect**, check **Resolves to**, and map the concept to the right field |

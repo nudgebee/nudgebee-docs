@@ -13,6 +13,8 @@ Query logs, metrics, and traces from your observability stack.
 
 Query logs from connected observability platforms (Loki, CloudWatch, DataDog, Splunk, Elasticsearch, SignOz, Observe, Loggly, New Relic).
 
+This task runs a typed query, so it fails for an account that a [default log filter](../../integrations/Observability/advanced-settings.md#what-a-limited-account-can-run) limits to its own logs.
+
 ### Parameters
 
 | Name | Type | Required | Description |
