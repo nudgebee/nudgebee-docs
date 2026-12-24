@@ -96,9 +96,12 @@ kubectl logs -n nudgebee-agent nudgebee-agent-clickhouse-shard0-0 -c clickhouse 
   `Code: 243. DB::Exception: Cannot write to file ... No space left on device`
 - **Cause**: The default volume size is `50Gi` and trace retention TTL defaults to `168h` (7 days). High-volume clusters can fill 50Gi well before 7 days expire.
 - **Remediation**:
-  1. Check disk utilization:
+  1. Check disk utilization. Ask ClickHouse itself: from ClickHouse 26.12, this container may have no `df` or shell for `kubectl exec`.
      ```bash
-     kubectl exec -n nudgebee-agent nudgebee-agent-clickhouse-shard0-0 -c clickhouse -- df -h /bitnami/clickhouse
+     PASSWORD=$(kubectl get secret -n nudgebee-agent nudgebee-agent-clickhouse -o jsonpath='{.data.admin-password}' | base64 -d)
+     kubectl exec -n nudgebee-agent nudgebee-agent-clickhouse-shard0-0 -c clickhouse -- \
+       clickhouse-client --password "$PASSWORD" --query \
+       "SELECT name, formatReadableSize(free_space) AS free, formatReadableSize(total_space) AS total FROM system.disks"
      ```
   2. Verify that your StorageClass allows dynamic expansion:
      ```bash
