@@ -20,6 +20,8 @@ Run GitHub CLI commands for managing issues, PRs, releases, and more.
 | `integration_id` | integration | Yes | GitHub integration ID. |
 | `command` | string | Yes | GitHub CLI command, run as a shell script, so start it with `gh` (e.g., `gh issue create --title "Bug" --body "Details"`). |
 | `account_id` | account | No | NudgeBee account ID. |
+| `repositories` | array | No | GitHub App integrations: limit the token to these repositories. See [Narrower Access for a Step](./scoped-credentials.md). |
+| `permissions` | object | No | GitHub App integrations: limit the token to these permissions, e.g. `{"contents": "read"}`. |
 
 ### Output
 
