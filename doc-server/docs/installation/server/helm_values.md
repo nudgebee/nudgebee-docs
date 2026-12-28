@@ -12,6 +12,7 @@ ships with a few different defaults — most notably:
 - `global.image.registry` defaults to `ghcr.io/nudgebee` (not `registry.nudgebee.com`).
 - `nudgebee_registry_secret.enabled` defaults to `false` (no registry secret needed).
 - `nudgebee_secret.NUDGEBEE_LICENSE` defaults to empty (no license required).
+- `rabbitmq.image.registry` and `app.nginx.image.registry` default to `registry.access.redhat.com`, and `global.testImage` to `registry.access.redhat.com/ubi9/ubi-minimal` (not `ghcr.io/nudgebee`).
 
 See the [Server Installation Guide](./index.md) for the Community vs Enterprise
 side-by-side examples.
