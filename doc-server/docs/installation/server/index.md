@@ -131,7 +131,7 @@ The NudgeBee server relies on core backend services. You can run them bundled in
 | **Compute & Memory** | Depends on the sizing tier — see [Sizing tiers](#sizing-tiers). A default install is the **Small** tier: plan for **4 CPU / 16 GiB** of schedulable capacity |
 | **Persistent Storage** | A default StorageClass (or set `global.storageClass`). Default volumes: PostgreSQL 50 Gi, Qdrant 50 Gi, plus RabbitMQ and Redis |
 | **Helm** | v3.x installed and configured ([Install Helm](https://helm.sh/)) |
-| **Registry Access** | `ghcr.io/nudgebee` (both editions) and, for Enterprise, also `registry.nudgebee.com` — see [Network Requirements](#network-requirements--decision-rationale) |
+| **Registry Access** | `ghcr.io/nudgebee` (both editions); for Community, also `registry.access.redhat.com`; for Enterprise, also `registry.nudgebee.com` — see [Network Requirements](#network-requirements--decision-rationale) |
 | **NudgeBee License Key** | Enterprise only. Community edition does not require a key |
 
 ### Sizing tiers {#sizing-tiers}
@@ -177,7 +177,7 @@ kubectl get storageclass
 Your cluster needs the following network access. Understanding why each rule exists helps you configure firewalls with least privilege:
 
 - **Outbound to Container Registries** (port 443): **Required during install/upgrade** to pull container images. *What breaks if blocked:* Pods get stuck in `ImagePullBackOff`.
-  - **Community:** `ghcr.io/nudgebee`.
+  - **Community:** `ghcr.io/nudgebee` **and** `registry.access.redhat.com`. RabbitMQ (`hi/rabbitmq`) and the UI's nginx sidecar (`ubi9/nginx-126`) are pulled from Red Hat's public registry, which needs no login. `helm test` pods use `ubi9/ubi-minimal` from the same registry.
   - **Enterprise:** `registry.nudgebee.com` for NudgeBee's own images **and** `ghcr.io/nudgebee` for the infrastructure images (PostgreSQL, Redis, RabbitMQ, Qdrant, Temporal, init images and the security-scanner images).
   - **Air-gapped:** mirror all of them. `global.image.registry` only covers NudgeBee's own images; the others have their own values — see [Mirroring images](./helm_values.md#mirroring-images-air-gapped).
 - **Internal Cluster DNS Resolution**: **Required for internal service communication**. The server pods must be able to resolve `BASE_URL` and internal service endpoints. *What breaks if blocked:* Auth callback loops and service-to-service communication failures.
