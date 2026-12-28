@@ -83,6 +83,7 @@ All outbound, TCP 443:
 | `relay.nudgebee.com` (`wss://relay.nudgebee.com/register`) | The live connection NuBi and the UI use to run commands in the cluster |
 | `collector.nudgebee.com` | Telemetry, inventory, alerts and configuration |
 | `ghcr.io` (images under `ghcr.io/nudgebee/`) | Agent images: runner, event watcher, node agent, OpenTelemetry collector, ClickHouse, OpenCost, profiler, and the scanner jobs |
+| `registry.access.redhat.com` | The small Red Hat UBI image the OpenTelemetry collector's init container uses to wait for ClickHouse (`ubi9/ubi-micro`), and the `helm test` image (`ubi9/ubi-minimal`). No login needed |
 | `nudgebee.github.io` | The agent Helm chart repository |
 | `raw.githubusercontent.com` | The install script and the bundled Prometheus values file |
 | `prometheus-community.github.io`, `grafana.github.io` | Only when the install script installs Prometheus or Loki for you (plus the registries those charts pull from) |
@@ -459,6 +460,8 @@ Mirror the images to your registry and point the chart at it with these values (
 | ClickHouse | `clickhouse.image.registry` |
 | OpenCost | `opencost.opencost.exporter.image.registry` |
 | Profiler | `runner.profilerImage` |
+| ClickHouse wait init container (Red Hat `ubi9/ubi-micro`) | `global.clickhouseWaitImage` |
+| `helm test` pod (Red Hat `ubi9/ubi-minimal`) | `tests.image` |
 
 Scanner job images (CIS and vulnerability scans) are chosen by the NudgeBee server, not the chart.
 

@@ -55,7 +55,7 @@ configure**:
 
 | Connection | When it happens | What it's for |
 |---|---|---|
-| **Container registry** | During install/upgrade only | Pulling images — `ghcr.io/nudgebee` (Community) or `registry.nudgebee.com` (Enterprise). |
+| **Container registry** | During install/upgrade only | Pulling images — `ghcr.io/nudgebee` and `registry.access.redhat.com` (Community), or `registry.nudgebee.com` and `ghcr.io/nudgebee` (Enterprise). The agent chart also pulls one init image from `registry.access.redhat.com`. |
 | **Your LLM provider** | When you use AI features | If you configure [BYOM](./integrations/LLM/index.md), prompts and context are sent to the provider you chose (OpenAI, Bedrock, a self-hosted model, etc.). With a self-hosted model (e.g. Ollama), this stays inside your network. |
 | **Integrations you connect** | When you use them | Slack, Jira, GitHub, observability backends, etc. — only the integrations you set up, only to their endpoints. |
 | **Cloud provider pricing APIs** | For cost analysis | AWS / Azure / GCP public pricing endpoints, used by cost optimization. |
