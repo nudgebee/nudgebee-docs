@@ -78,11 +78,11 @@ NudgeBee lists the subscriptions that the supplied Microsoft Entra service princ
 ## 4. Bulk GCP Projects Onboarding
 
 ### How It Works
-NudgeBee lists projects accessible to the supplied Google Cloud service-account key. Granting roles at an organization or folder can make those roles available to descendant projects, subject to your Google Cloud IAM policy.
+NudgeBee lists projects accessible to the Google Cloud service account you connect. Granting roles at an organization or folder can make those roles available to descendant projects, subject to your Google Cloud IAM policy.
 
 ### Step-by-Step Setup:
 1. Go to **Admin $\rightarrow$ Integrations $\rightarrow$ Kubernetes & Cloud $\rightarrow$ GCP** and click **Add GCP Account**.
-2. Paste the service-account JSON key and use **Check Permissions**.
+2. Connect the service account: [without a key](./GCP.md#connect-without-a-key), or paste its JSON key.
 3. Grant the required roles at the appropriate project or inherited parent scope:
    - `roles/viewer`
    - `roles/monitoring.viewer`
