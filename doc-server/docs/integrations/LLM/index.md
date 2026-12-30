@@ -87,27 +87,6 @@ Choose from the following LLM providers to integrate with your NudgeBee applicat
 - [Hugging Face](./HuggingFace/index.md) - Integration with Hugging Face's model repository and inference APIs
 - [Ollama](./Ollama/index.md) - Integration with self-hosted Ollama deployments
 
-### NudgeBee Models <Enterprise/> <Cloud/>
-
-:::info[Enterprise feature]
-NudgeBee's pre-trained `nb-llm` / `nb-slm` / `nb-text-embeddings` models are part of the **Enterprise** and **Cloud** editions and are downloaded from the licensed `registry.nudgebee.com` registry. **Community (open-source) users** should connect their own model instead — see the [Open Source & Self-Hosted Options](#open-source--self-hosted-options) above (Ollama, Hugging Face) or any BYOM provider. See [Editions](../../editions.md) for details.
-:::
-
-NudgeBee provides pre-trained AI models that can be downloaded and deployed on supported platforms (applicable for licensed on-premises or self-hosted Enterprise environments):
-
- **NudgeBee AI/LLM Models**
-   - Download pre-trained AI models from the NudgeBee platform using the following commands (requires an Enterprise license key):
-
-     ##### SLM
-      ```bash
-        curl --location 'https://registry.nudgebee.com/downloads/models/nb-slm' --header 'Authorization: Bearer <license_key>'
-      ```
-     ##### LLM
-      ```bash
-        curl --location 'https://registry.nudgebee.com/downloads/models/nb-llm' --header 'Authorization: Bearer <license_key>'
-      ```
-   - Optimized for high-performance inference in various AI-driven applications.
-
 ## Models Used for Retrieval-Augmented Generation (RAG)
 
 RAG models enhance information retrieval by generating vector embeddings and enabling efficient similarity searches:
