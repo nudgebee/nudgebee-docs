@@ -3,10 +3,10 @@ sidebar_label: Ollama
 sidebar_position: 1
 ---
 
-# Deploying NudgeBee AI on Ollama (GPU Machine)
+# Using Ollama with NudgeBee (GPU Machine)
 
 ## Overview
-This guide provides detailed steps to deploy the NudgeBee AI model on a GPU machine using Ollama, including configuration for both the NudgeBee RAG server and LLM server to use the deployed model for embedding generation and inference.
+This guide shows how to run open-source models with Ollama on a GPU machine, and how to configure the NudgeBee RAG server to use one for embeddings and the LLM server to use another for inference.
 
 
 ## **Prerequisites**
@@ -14,9 +14,8 @@ This guide provides detailed steps to deploy the NudgeBee AI model on a GPU mach
 Before proceeding, ensure you have:
 - A machine with a compatible NVIDIA GPU (CUDA enabled)
 - Installed **Ollama** with GPU support
-- A trained NudgeBee AI model in a compatible format
 - Docker installed (if using a containerized setup)
-- The NudgeBee RAG server and LLM server properly configured to interact with the deployed model
+- The NudgeBee RAG server and LLM server properly configured to interact with the deployed models
 
 
 ## **Step 1: Install Ollama with GPU Support**
@@ -36,15 +35,14 @@ Before proceeding, ensure you have:
    If the GPU is detected, proceed with model deployment.
 
 
-## **Step 2: Download and Load the Model into Ollama**
+## **Step 2: Pull Models into Ollama**
 
-1. Download the NudgeBee model from the NudgeBee store.
-2. Place the NudgeBee model file in an accessible directory.
-3. Import the model into Ollama:
+1. Pull a model for the LLM server and a dedicated embedding model for the RAG server, for example:
    ```bash
-   ollama create nudgebee-ai --from nudgebee_model
+   ollama pull llama3.1:8b
+   ollama pull nomic-embed-text
    ```
-4. Verify that the model is available:
+2. Verify that the models are available:
    ```bash
    ollama list
    ```
@@ -54,24 +52,24 @@ Before proceeding, ensure you have:
 
 1. Start the Ollama model as a background service:
    ```bash
-   ollama run nudgebee-ai
+   ollama run llama3.1:8b
    ```
    This keeps the model ready to accept queries.
 2. Test the model:
    ```bash
-   ollama run nudgebee-ai "Hello, how can I help?"
+   ollama run llama3.1:8b "Hello, how can I help?"
    ```
 
 
 ## **Step 4: Configure NudgeBee RAG Server to Use Ollama**
 
-Update the environment variables in the NudgeBee RAG server to connect to the deployed model:
+Update the environment variables in the NudgeBee RAG server to connect to the embedding model:
 
 ### **Environment Variables for RAG Server**
 
 ```bash
 EMBEDDINGS_PROVIDER=ollama
-EMBEDDINGS_MODEL_NAME=<Model name in Ollama>
+EMBEDDINGS_MODEL_NAME=<Embedding model name in Ollama>
 EMBEDDINGS_PROVIDER_API_ENDPOINT=<Ollama embeddings endpoint URL>
 ```
 
@@ -90,7 +88,7 @@ LLM_PROVIDER_API_ENDPOINT=<Ollama base URL including /v1>
 
 ## **Conclusion**
 
-You have successfully deployed the NudgeBee AI model on an Ollama-supported GPU machine and configured both the NudgeBee RAG server and LLM server to use the deployed model for embedding generation and inference.
+Your models now run with Ollama on a GPU machine. The NudgeBee RAG server uses the embedding model, and the LLM server uses the other one for inference.
 
 ## Related
 
