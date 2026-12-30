@@ -53,11 +53,13 @@ A Kubernetes cluster therefore still needs either the NudgeBee agent or a Promet
 
 In the Orion console, go to **Settings** > **All Settings** > **HTTPS Settings** and install a certificate issued by a certificate authority your organization trusts. If you skip this, the connection test fails with a message saying exactly this.
 
+If you connect through a **Proxy Agent** and cannot replace the certificate yet, set the environment variable `GODEBUG=x509negativeserial=1` for the agent, restart it, and turn on **Skip TLS certificate verification** in the form.
+
 You also need:
 
 - The address and port of the SolarWinds Information Service — port **17774** on SolarWinds Platform 2023.1 and later, **17778** before that.
 - An Orion account NudgeBee can log in with. A read-only account is enough.
-- If the Orion server is not reachable from NudgeBee, a **forager** running inside your network. See the proxy agent setup under **Admin** > **Integrations** > **Servers**.
+- If the Orion server is not reachable from NudgeBee, a **Proxy Agent**, version 0.1.7 or later, running inside your network and connected to the same NudgeBee account. The account can have only one connected Proxy Agent. Set it up under **Admin** > **Integrations** > **Servers**.
 
 ---
 
@@ -68,10 +70,10 @@ You also need:
 3. Fill in the form:
    * **Integration Config Name** (Required): a descriptive name, for example `orion-datacenter-1`.
    * **Select Account** (Required): the NudgeBee account these machines belong to.
-   * **Connection Mode**: **Direct** when NudgeBee can reach the server itself, or **Proxy Agent** to go through a forager in your network. On-premises servers normally need the forager.
+   * **Connection Mode**: **Direct** when NudgeBee can reach the server itself, or **Proxy Agent** to go through the agent in your network. On-premises servers normally need the agent. The agent tests the connection before you can save.
    * **Base URL**: the Information Service address including the port, for example `https://orion.example.com:17774`.
    * **Username** and **Password**: the Orion account from above.
-   * **Skip TLS certificate verification**: only if you are still using a self-signed certificate from your own authority. It does **not** rescue the SolarWinds default certificate.
+   * **Skip TLS certificate verification**: only if you are still using a self-signed certificate from your own authority. On its own it does **not** rescue the SolarWinds default certificate.
    * **Make SolarWinds Platform (Orion) default Metric Provider**: turn this on so NudgeBee asks Orion for these machines' numbers.
 4. Click **Test Connection**, then **Save**. The test runs a real query, so it fails if the address, the credentials or the certificate are wrong.
 
@@ -101,7 +103,8 @@ You also need:
 
 | Symptom | Likely Cause | Fix |
 |---|---|---|
-| Test Connection mentions the certificate and replacing it | Orion is still using its own self-signed certificate | Install a certificate from a trusted authority, as described above. No NudgeBee setting can work around it. |
+| Test Connection mentions the certificate and replacing it | Orion is still using its own self-signed certificate | Install a certificate from a trusted authority, as described above. With a direct connection, no NudgeBee setting can work around it. |
+| Test Connection says no proxy agent is connected | The account has no running Proxy Agent | Install or start the agent, then test again. |
 | Test Connection says the credentials were rejected | Wrong username or password | Check the account can sign in to the Orion web console. |
 | Test Connection says the service was not found | The address points at the web console instead of the query service | Use the Information Service port, 17774 (or 17778 before SolarWinds Platform 2023.1). |
 | Charts say more than one Orion node matches | The same IP or name is on two nodes in Orion | Remove the duplicate node, or correct its address. |
